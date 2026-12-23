@@ -44,6 +44,9 @@ se conserva** (`_fm`, `_r`, `_x`).
   medias no cuenta como casa y `destino()` la retoma). La usan «+ Casa», `importaZip` y `convierte` (`casa.json` antiguo).
 - **Drive en Android es lento y tarda en enseñar lo recién creado**: volver a buscarlo dice que no existe y lo duplica.
   Acceder siempre con `dirEn`/`archivo`/`escribe`, que recuerdan lo creado (`nuevos`); nunca crear a mano.
+- **Copia para abrir rápido** — `leeCopia`/`copiaDe` guardan en IndexedDB el texto de las notas ya leídas (Drive tarda
+  medio minuto en servirlas). `leeCasa` abre con ella y `compruebaExterno()` la contrasta detrás; manda siempre la
+  carpeta. `fresco: true` obliga a releer. `plazo()` limita toda lectura que pueda no contestar.
 - **Atrás de Android** — `marca()` y el `popstate`: cierra hoja, vuelve a la primera pestaña, luego a la lista de casas.
 
 ## Al terminar cualquier cambio

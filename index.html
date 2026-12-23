@@ -1396,6 +1396,14 @@ header.top h1{flex:1 1 auto}
   function idb() { return new Promise((res, rej) => { const r = indexedDB.open('homemanager-fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
   async function rememberRoot(h) { try { const d = await idb(); d.transaction('h', 'readwrite').objectStore('h').put(h, 'root'); } catch (e) { } }
   async function recallRoot() { try { const d = await idb(); return await new Promise(r => { const q = d.transaction('h').objectStore('h').get('root'); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); } catch (e) { return null; } }
+  // Copia de lo último leído de cada casa, solo para abrir rápido: Drive tarda medio minuto en servir las notas. Manda
+  // siempre la carpeta: se abre con la copia y se comprueba detrás. Se puede borrar sin perder nada.
+  const claveC = n => 'casa:' + root.name + '/' + n;
+  async function leeCopia(n) { try { return await plazo((async () => { const d = await idb(); return new Promise(r => { const q = d.transaction('h').objectStore('h').get(claveC(n)); q.onsuccess = () => { d.close(); r(q.result || null); }; q.onerror = () => r(null); }); })(), 4000, 'La copia'); } catch (e) { return null; } }
+  async function guardaCopia(n, v) { try { const d = await idb(); d.transaction('h', 'readwrite').objectStore('h').put(v, claveC(n)); d.close(); } catch (e) { } }
+  const copiaDe = c => guardaCopia(c.nombre, { entera: true, textos: [...c.textos], firma: [...c.firma], otros: [...new Set(c.archivos.values())] });
+  // Una lectura que no contesta no puede dejar la app esperando para siempre
+  const plazo = (p, ms, que) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${que} no responde. Comprueba la conexión`)), ms); })]).finally(() => clearTimeout(t)); };
   async function permiso(h, pedir) { if (!h.queryPermission) return true; const mode = 'readwrite'; if (await h.queryPermission({ mode }) === 'granted') return true; return !!pedir && (await h.requestPermission({ mode })) === 'granted'; }
 
   const falta = e => e.name === 'NotFoundError';
@@ -1469,8 +1477,12 @@ header.top h1{flex:1 1 auto}
   async function cargaRaiz(abre) {
     setStatus('Leyendo la carpeta…'); casa = null; limpiaUrls(); $('#tabs').hidden = $('#abar').hidden = true; $('#view').innerHTML = '';
     try {
-      pref.set(root, ''); const yo = await mira(root, true); casas = yo ? [yo] : [];
-      if (!yo || yo.viejo) { const l = []; for await (const [n, h] of root.entries()) if (h.kind === 'directory' && n[0] !== '.' && !NO_ENTRA.includes(n.toLowerCase())) l.push(h); casas = casas.concat((await enLotes(l, h => mira(h))).filter(Boolean).sort((a, b) => cmp(a.nombre, b.nombre))); }
+      pref.set(root, '');
+      // con copia de la última casa no hace falta recorrer la carpeta: la lista de casas se mira al volver a ella
+      const u = abre ? '' : ls('hm.ultima.' + root.name), cu = u && await leeCopia(u);
+      if (cu && cu.entera) try { const h = await root.getDirectoryHandle(u); pref.set(h, u + '/'); casas = [{ nombre: u, dir: h }]; if (await abreCasa(casas[0])) return; } catch (e) { if (!falta(e)) throw e; }
+      const yo = await mira(root, true); casas = yo ? [yo] : [];
+      if (!yo || yo.viejo) { const l = []; for await (const [n, h] of root.entries()) if (h.kind === 'directory' && n[0] !== '.' && !NO_ENTRA.includes(n.toLowerCase())) l.push(h); casas = casas.concat((await enLotes(l, h => plazo(mira(h), 60000, `«${h.name}»`))).filter(Boolean).sort((a, b) => cmp(a.nombre, b.nombre))); }
       setStatus('');
       const n = abre || ls('hm.ultima.' + root.name), c = unica() && !casas[0].viejo ? casas[0] : casas.find(x => !x.viejo && !x.raiz && x.nombre === n);
       if (c) await abreCasa(c); else render();
@@ -1478,11 +1490,27 @@ header.top h1{flex:1 1 auto}
   }
   async function leeCasa(x) {
     const hecha = x.hecha; x.hecha = null; // recién escrita: Drive aún no la enseña entera, así que se usa lo que se acaba de escribir
-    const t = hecha ? { otros: hecha.otros.map(r => [r]) } : await arbol(x.dir), firma = hecha ? hecha.firma : new Map();
-    const arch = hecha ? hecha.arch : await enLotes(t.md, async ([ruta, h]) => { const f = await h.getFile(); firma.set(ruta, firmaDe(f)); return { ruta, texto: await f.text() }; });
-    const c = construye(x.nombre, arch); c.dir = x.dir; c.firma = firma;
+    const copia = hecha ? null : await leeCopia(x.nombre);
+    let textos, firma, otros, deCopia = false;
+    if (hecha) { textos = new Map(hecha.arch.map(a => [a.ruta, a.texto])); firma = hecha.firma; otros = hecha.otros; }
+    else if (copia && copia.entera && !x.fresco) { textos = new Map(copia.textos); firma = new Map(copia.firma); otros = copia.otros; deCopia = true; }
+    else {
+      const t = await plazo(arbol(x.dir), 90000, 'La carpeta'), sabidos = new Map(copia ? copia.textos : []), firmas = new Map(copia ? copia.firma : []);
+      textos = new Map(); firma = new Map(); otros = t.otros.map(a => a[0]); let hechas = 0, ult = Date.now(), mal = false;
+      const pinta = () => mal || setStatus(`Leyendo «${x.nombre}»… ${hechas} de ${t.md.length} notas.${copia && copia.entera ? '' : ' La primera vez tarda; las siguientes abre al momento.'}`); pinta();
+      await enLotes(t.md, async ([ruta, h]) => {
+        for (let v = 0; ; v++) try {
+          const f = await plazo(h.getFile(), 25000, `«${ruta}»`), s = firmaDe(f);
+          textos.set(ruta, firmas.get(ruta) === s && sabidos.has(ruta) ? sabidos.get(ruta) : await plazo(f.text(), 25000, `«${ruta}»`)); firma.set(ruta, s); break;
+        } catch (e) { if (mal || v >= 2) { mal = true; throw e; } await espera(500); }
+        hechas++; pinta();
+        if (Date.now() - ult > 1500) { ult = Date.now(); guardaCopia(x.nombre, { textos: [...sabidos, ...textos], firma: [...firmas, ...firma], otros }); } // si se cierra a medias, sigue desde aquí
+      });
+    }
+    const c = construye(x.nombre, [...textos].map(([ruta, texto]) => ({ ruta, texto }))); c.dir = x.dir; c.firma = firma; c.textos = textos; c.deCopia = deCopia;
     // si un nombre se repite manda el de adjuntos/
-    t.otros.sort((a, b) => a[0].startsWith('adjuntos/') - b[0].startsWith('adjuntos/')).forEach(([r]) => { c.archivos.set(r.split('/').pop().toLowerCase(), r); c.archivos.set(r.toLowerCase(), r); });
+    otros.slice().sort((a, b) => a.startsWith('adjuntos/') - b.startsWith('adjuntos/')).forEach(r => { c.archivos.set(r.split('/').pop().toLowerCase(), r); c.archivos.set(r.toLowerCase(), r); });
+    if (!deCopia) copiaDe(c);
     return c;
   }
   async function abreCasa(x, aviso) {
@@ -1496,7 +1524,7 @@ header.top h1{flex:1 1 auto}
     }
     ls('hm.ultima.' + root.name, unica() ? '' : c.nombre); setSync('Carpeta: ' + root.name);
     setStatus(''); if (c.avisos.length) setStatus(c.avisos.length === 1 ? c.avisos[0] : `Hay ${c.avisos.length} notas que revisar: mira Ajustes.`, true); else if (aviso) flash(aviso);
-    marca(); render(); return true;
+    marca(); render(); if (c.deCopia) { ultimoVistazo = 0; compruebaExterno(); } return true;
   }
   async function cierraCasa() {
     try { await vuelca(); } catch (e) { return false; }
@@ -1505,7 +1533,7 @@ header.top h1{flex:1 1 auto}
   // Operaciones que tocan carpetas enteras: guarda lo pendiente, hace el cambio y relee del disco.
   let ocupado = false;
   async function conDisco(err, fn) {
-    if (ocupado) return; ocupado = true; const x = { nombre: casa.nombre, dir: casa.dir };
+    if (ocupado) return; ocupado = true; const x = { nombre: casa.nombre, dir: casa.dir, fresco: true };
     try {
       await vuelca(); const b = $('#save'); if (b) b.disabled = true;
       const n = await fn(); quita();
@@ -1647,7 +1675,7 @@ header.top h1{flex:1 1 auto}
         const b = c.disco.get(ruta); if (b && b.canon === x.t) { if (x.rec) x.rec._ruta = ruta; continue; }
         const real = await leeTxt(c.dir, ruta);
         if (real !== null && real !== x.t && real !== (b ? b.base : null)) { await choque(ruta, x.t); continue; }
-        const f = await escribe(c.dir, ruta, x.t); c.disco.set(ruta, { base: x.t, canon: x.t }); c.firma.set(ruta, firmaDe(f));
+        const f = await escribe(c.dir, ruta, x.t); c.disco.set(ruta, { base: x.t, canon: x.t }); c.firma.set(ruta, firmaDe(f)); c.textos.set(ruta, x.t);
         if (x.rec) { x.rec._ruta = ruta; if (c.instalaciones.includes(x.rec) && !x.rec._dir) x.rec._dir = dirOf(ruta); }
       }
       // lo que ya no está en el modelo: si solo cambió de nombre o carpeta se quita; si se borró, a la papelera
@@ -1655,20 +1683,20 @@ header.top h1{flex:1 1 auto}
         const real = await leeTxt(c.dir, ruta);
         const vivo = b.dueño && [...nuevo.values()].some(x => x.rec === b.dueño && x.rec._ruta !== ruta);
         if (real !== null) { if (vivo && real === b.base) await quitaArchivo(c.dir, ruta); else await aPapelera(c.dir, ruta); }
-        c.disco.delete(ruta); c.firma.delete(ruta);
+        c.disco.delete(ruta); c.firma.delete(ruta); c.textos.delete(ruta);
       }
       for (const [ruta, x] of nuevo) { const b = c.disco.get(ruta); if (b && x.rec) b.dueño = x.rec; }
       if (c.pend && c.pend.length) {
         const l = c.pend.slice(); try { const f = await (await archivo(c.dir, mesLog(hoy()), true)), z = (await f.getFile()).size, w = await f.createWritable({ keepExistingData: true }); await w.write({ type: 'write', position: z, data: l.map(h => JSON.stringify(h) + '\n').join('') }); await w.close(); c.pend.splice(0, l.length); } catch (e) { console.warn('cambios', e); } // si falla, va con el siguiente guardado
       }
-      setSync(`Guardado ${horaTxt()} · ${root.name}`);
+      copiaDe(c); setSync(`Guardado ${horaTxt()} · ${root.name}`);
     } catch (e) {
       dirty = true; setSync('Sin guardar', true);
       setStatus('No se pudo guardar: ' + e.message + '. Los cambios siguen en pantalla y se reintenta solo.', true); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 8000);
     } finally { saving = false; }
     if (choques.length && casa === c && !ocupado) {
       if (dirty) return void flush();
-      quita(); await abreCasa({ nombre: c.nombre, dir: c.dir });
+      quita(); await abreCasa({ nombre: c.nombre, dir: c.dir, fresco: true });
       setStatus(`${choques.map(n => `«${n}»`).join(', ')} había cambiado fuera de la app: se conserva lo que hay en la carpeta y tu versión queda en copias/.`, true);
     }
   }
@@ -1680,13 +1708,14 @@ header.top h1{flex:1 1 auto}
   let ultimoVistazo = 0;
   const quieto = () => root && casa && !dirty && !saving && !ocupado && !placing && $('#editor').hidden && $('#lightbox').hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
   async function compruebaExterno() {
-    if (!quieto() || Date.now() - ultimoVistazo < 5000) return; ultimoVistazo = Date.now(); const c = casa;
+    if (!quieto() || Date.now() - ultimoVistazo < 5000) return; ultimoVistazo = Date.now(); const c = casa, de = c.deCopia; if (de) setSync('Comprobando cambios…');
     try {
-      const { md } = await arbol(c.dir); const hay = new Set(md.map(a => a[0])), k = r => rutaN(c.dir, r);
+      const { md } = await plazo(arbol(c.dir), 90000, 'La carpeta'); const hay = new Set(md.map(a => a[0])), k = r => rutaN(c.dir, r);
       let cambia = md.some(a => !c.firma.has(a[0])) || [...c.firma.keys()].some(r => !hay.has(r) && !recien(k(r)));
-      if (!cambia) await enLotes(md, async ([r, h]) => { const f = await h.getFile(), s = firmaDe(f); if (c.firma.get(r) === s) return; const b = c.disco.get(r); if (b && (await f.text()) === b.base) c.firma.set(r, s); else cambia = true; });
-      if (cambia && casa === c && quieto()) await abreCasa({ nombre: c.nombre, dir: c.dir }, 'La carpeta había cambiado: datos releídos.');
-    } catch (e) { }
+      if (!cambia) await enLotes(md, async ([r, h]) => { const f = await plazo(h.getFile(), 25000, `«${r}»`), s = firmaDe(f); if (c.firma.get(r) === s) return; const b = c.disco.get(r); if (b && (await f.text()) === b.base) c.firma.set(r, s); else cambia = true; });
+      if (cambia && casa === c && quieto()) await abreCasa({ nombre: c.nombre, dir: c.dir, fresco: true }, 'La carpeta había cambiado: datos releídos.');
+      else if (casa === c && !dirty && !saving && de) { c.deCopia = cambia; setSync('Carpeta: ' + root.name); if (!cambia) copiaDe(c); }
+    } catch (e) { if (casa === c && de) setSync('Sin comprobar la carpeta', true); }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') compruebaExterno(); else if (dirty) flush(); });
   window.addEventListener('focus', compruebaExterno);
