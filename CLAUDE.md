@@ -18,16 +18,18 @@ sin build. Los datos son notas Markdown con la misma filosofía que la app herma
 
 ## Datos
 
-Carpeta elegida → una subcarpeta por casa → una por instalación → notas `.md`. Formato en `FORMATO-casa.md`; si
-cambia, actualizarlo en el mismo commit. La identidad es el nombre del archivo. **Lo que la app no entiende de una nota
-se conserva** (`_fm`, `_r`, `_x`).
+Carpeta elegida → una subcarpeta por casa → `<Casa>.md` (notas, plantas, mantenimiento) y **un solo `.md` por
+instalación** con todo por secciones; cada registro, elemento o planta es una ficha `### Nombre`. Pocos archivos a
+propósito: en Drive cada uno tarda segundos. No volver a una nota por registro. Formato en `FORMATO-casa.md`; si cambia,
+actualizarlo en el mismo commit. **Lo que la app no entiende se conserva** (`_fm`, `_p`, `_r`, `_x`).
 
 ## Arquitectura de `index.html`
 
 - **Catálogo** — `SISTEMAS` (clases de instalación, tipos con su icono, tipos de conexión). Añadir una clase o tipo es
   solo tocar aquí.
-- **Markdown** — `parte`/`secciones`/`leeTabla` leen; `nota`/`tabla`/`frente` escriben. `construye(nombre, archivos)`
-  hace el modelo `casa` y `serializa(casa)` lo devuelve como Map ruta → texto. Tienen que ser inversas.
+- **Markdown** — `parte`/`secciones`/`corta`/`leeFicha`/`leeTabla` leen; `nota`/`ficha`/`tabla`/`frente` escriben. `construye(nombre, archivos)`
+  hace el modelo `casa` y `serializa(casa)` lo devuelve como Map ruta → texto. Tienen que ser inversas. `deNotas` solo lee
+  el formato 1 (`c.antigua`), que `pideReunir` convierte.
 - **Nombres** — `malNombre` (validación, sin repetidos en la casa), `libre` (busca uno que no exista).
 - **Casas** — `cargaRaiz`, `renderCasas`, `abreCasa`, `cierraCasa`, `creaCasa`; `unica()` = la raíz es una casa.
 - **Cuadro eléctrico** — `renderCuadro`, `renderPend`, `renderAbierto`, `openCirc`, `openPunto`, `openBox`,
@@ -37,8 +39,8 @@ se conserva** (`_fm`, `_r`, `_x`).
 - **Instalaciones y elementos** — `renderSistemas`, `openInst`, `openEl`, `openTramo`, `openNota`; `proxima()`, `aviso()`.
 - **Edición** — `sheet()`; todo cambio pasa por `write(colección, id, datos, después)` o `borra()`, que arrastran los
   enlaces y apuntan el cambio (`anota`, `deshaz`, pestaña «Cambios»).
-- **Guardado** — `save()` (debounce) → `flush()`: escribe solo las notas que cambian, detecta conflictos contra
-  `casa.disco` y manda lo borrado a `papelera/`. `compruebaExterno()` relee si cambió fuera. `conDisco()` para lo que
+- **Guardado** — `save()` (debounce) → `flush()`: escribe solo los archivos que cambian, `junta()` une por fichas lo cambiado
+  fuera (o deja conflicto) comparando con `casa.disco`, y manda lo borrado a `papelera/`. `compruebaExterno()` relee si cambió fuera. `conDisco()` para lo que
   mueve carpetas.
 - **Alta de una casa entera** — `creaCasa(nombre, archivos)`: con progreso, reintentos y la nota de la casa al final (a
   medias no cuenta como casa y `destino()` la retoma). La usan «+ Casa», `importaZip` y `convierte` (`casa.json` antiguo).

@@ -50,18 +50,16 @@ Las pestañas del cuadro solo salen si la casa tiene alguna instalación de elec
 ```
 Carpeta elegida/
 └─ Mi casa/
-   ├─ Mi casa.md
-   ├─ Mantenimiento.md
-   ├─ Plantas/Sótano.md …
-   ├─ Electricidad/          Electricidad.md, Cuadro.md, Puntos.md, Registros/R-1.md …
-   ├─ Calefacción/           Calefacción.md, Caldera.md …
-   ├─ adjuntos/              planos y fotos
-   ├─ copias/                historial de cambios
-   └─ papelera/              lo borrado
+   ├─ Mi casa.md         notas, plantas y mantenimiento
+   ├─ Electricidad.md    cuadro, puntos, registros y elementos, por secciones
+   ├─ Calefacción.md
+   ├─ adjuntos/          planos y fotos
+   ├─ copias/            historial de cambios
+   └─ papelera/          instalaciones borradas
 ```
 
-Son notas Markdown con enlaces `[[…]]`: se pueden abrir y editar con MindMap u Obsidian. El formato está en
-[`FORMATO-casa.md`](FORMATO-casa.md). Si la carpeta cambia desde otro dispositivo, la app la relee al volver a ella.
+Son archivos Markdown: se pueden abrir y editar con cualquier editor o con una IA. El formato está en
+[`FORMATO-casa.md`](FORMATO-casa.md). Si la carpeta cambia desde otro sitio, la app la relee al volver a ella.
 
 **Importar casa (.zip)** copia en la carpeta elegida una casa comprimida, cómodo desde el móvil.
 

@@ -1,95 +1,148 @@
 # Formato de los datos
 
-Los datos son una carpeta normal con notas Markdown, planos y fotos. La app solo lee y escribe en la carpeta que se
-elige; nada viaja con ella. Las notas llevan propiedades YAML arriba y enlaces `[[…]]`, así que se pueden abrir y
-editar también con MindMap u Obsidian.
+Los datos son una carpeta normal con unos pocos archivos Markdown, planos y fotos. La app solo lee y escribe en la
+carpeta que se elige; nada viaja con ella. Se pueden abrir y editar con cualquier editor, MindMap, Obsidian o una IA.
 
 ## Estructura
 
 ```
-Casas/                          ← la carpeta que se elige en la app
-├─ Mi casa/                     ← una casa o instalación (puede haber varias)
-│  ├─ Mi casa.md                tipo: casa
-│  ├─ Mantenimiento.md          tipo: mantenimiento
-│  ├─ Plantas/
-│  │  └─ Sótano.md              tipo: planta
-│  ├─ Electricidad/             ← una instalación (puede haber varias, también de la misma clase)
-│  │  ├─ Electricidad.md        tipo: instalacion
-│  │  ├─ Cuadro.md              tipo: cuadro
-│  │  ├─ Puntos.md              tipo: puntos
-│  │  └─ Registros/
-│  │     └─ HS-C4.md            tipo: registro
-│  ├─ Calefacción/
-│  │  ├─ Calefacción.md         tipo: instalacion
-│  │  └─ Caldera.md             tipo: elemento
-│  ├─ adjuntos/                 planos y fotos
-│  ├─ copias/                   historial de cambios y versiones en conflicto (se puede borrar)
-│  └─ papelera/                 lo borrado desde la app
-└─ Playa/ …
+Casas/                    ← la carpeta que se elige en la app
+└─ Mi casa/               ← una casa (puede haber varias)
+   ├─ Mi casa.md          la casa: notas, plantas y mantenimiento
+   ├─ Electricidad.md     una instalación entera: cuadro, puntos, registros y elementos
+   ├─ Calefacción.md      otra instalación (puede haber varias de la misma clase)
+   ├─ adjuntos/           planos y fotos
+   ├─ copias/             historial de cambios y versiones en conflicto (se puede borrar)
+   └─ papelera/           instalaciones borradas desde la app
 ```
 
-También se puede elegir directamente la carpeta de una casa: la app la abre como única.
+También se puede elegir directamente la carpeta de una casa: la app la abre como única. No se leen `papelera/`,
+`archived/`, `copias/` ni lo que empieza por punto.
 
-- Lo que decide qué es cada nota es su propiedad `tipo`, no la carpeta en la que está. La excepción es la
-  instalación: un cuadro, unos puntos, un registro o un elemento pertenecen a la instalación en cuya carpeta (o
-  subcarpeta) están.
-- **El nombre del archivo es el nombre de la cosa** y no se repite dentro de una casa. Desde la app, renombrar arrastra
-  todos los enlaces.
-- No se leen `papelera/`, `archived/`, `copias/` ni lo que empieza por punto.
-
-## Qué hay en cada nota
-
-El texto libre de cualquier nota son sus **notas**. Las secciones `## …` que siguen las maneja la app.
-
-| tipo | Propiedades | Sección |
-| --- | --- | --- |
-| `casa` | — | — |
-| `planta` | `orden` | `## Plano`: `![[plano.jpg]]` |
-| `instalacion` | `clase`: Electricidad, Calefacción, Agua, Desagües, Gas, Red y TV, Clima, Seguridad u Otra | — |
-| `cuadro` | — | `## Posiciones`: Posición, Tipo, Qué alimenta, Por verificar, Notas |
-| `puntos` | — | `## Puntos`: Planta, Estancia, Tipo (Luz, Enchufe, Interruptor, Otro), Circuito, X, Y, Notas |
-| `registro` | `planta`, `x`, `y`, `ubicacion`, `aviso` | `## Conductores`: Qué es, Recorrido, Estado (conocido, dudoso, desconocido), Tipo, Conecta con, Circuito, Notas · `## Fotos` |
-| `elemento` | `aparato`, `planta`, `x`, `y`, `estancia`, `estado` (ok, revisar, averia), `marca`, `instalado`, `revision_meses`, `ultima_revision` | `## Conexiones`: Hasta, Tipo, Notas · `## Fotos` |
-| `mantenimiento` | — | `## Intervenciones`: Fecha, Instalación, Elemento, Qué se hizo, Quién, Coste, Revisión |
-
-- `x` e `y` van de 0 a 1 sobre la imagen del plano, desde la esquina superior izquierda. Vacías = sin ubicar.
-- Las fechas son `AAAA-MM-DD`.
-- En las tablas, `|` se escribe `\|` y el salto de línea `<br>`.
-- Las fotos son `![[archivo.jpg]] pie de foto`, una por línea.
-- Un conductor se apunta en el registro donde está; «Conecta con» es el registro del otro extremo.
-
-## Ejemplo de registro
+## La casa: `tipo: casa`
 
 ```markdown
 ---
-tipo: registro
-planta: "[[Sótano]]"
-x: 0.412
-y: 0.653
-ubicacion: Encima de la puerta
-aviso: sin tierra
+tipo: casa
+formato: 2
 ---
 
-Se abre con destornillador plano. Ver también [[R-2]].
+Notas libres de la casa.
 
-## Conductores
+## Plantas
+
+### Sótano
+
+- Plano: ![[Plano Sótano.jpg]]
+
+Notas de la planta (se ven bajo el plano).
+
+## Mantenimiento
+
+| Fecha | Instalación | Elemento | Qué se hizo | Quién | Coste | Revisión |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-02 | Calefacción | Caldera | Revisión anual | Técnico | 80 | sí |
+```
+
+El orden de las plantas es el de los botones del plano.
+
+## Una instalación: `tipo: instalacion`
+
+El nombre de la instalación es el del archivo. `clase` es Electricidad, Calefacción, Agua, Desagües, Gas, Red y TV,
+Clima, Seguridad u Otra. Las secciones que no hagan falta no están.
+
+```markdown
+---
+tipo: instalacion
+clase: Electricidad
+---
+
+Notas libres de la instalación.
+
+## Cuadro
+
+| Posición | Tipo | Qué alimenta | Por verificar | Notas |
+| --- | --- | --- | --- | --- |
+| 35-36 | Automático | Luces del sótano |  |  |
+
+## Puntos
+
+| Planta | Estancia | Tipo | Circuito | X | Y | Notas |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sótano | Garaje | Luz | 35-36 | 0.6306 | 0.7914 |  |
+
+## Registros
+
+### R-1
+
+- Planta: Sótano
+- Posición: 0.412, 0.653
+- Ubicación: Encima de la puerta
+- Aviso: sin tierra
+
+Notas libres de la caja. Ver también [[R-2]].
+
+#### Conductores
 
 | Qué es | Recorrido | Estado | Tipo | Conecta con | Circuito | Notas |
 | --- | --- | --- | --- | --- | --- | --- |
-| Luces del garaje | R-1-L2 → R-2-T1 | conocido | Luz | [[R-2]] | 35-36 |  |
+| Luces del garaje | R-1-L2 → R-2-T1 | conocido | Luz | R-2 | 35-36 |  |
 
-## Fotos
+#### Fotos
 
 ![[R-1 abierta.jpg]] Caja abierta
+
+## Elementos
+
+### Caldera
+
+- Tipo: Caldera
+- Planta: Sótano
+- Posición: 0.2, 0.31
+- Estancia: Cuarto de calderas
+- Estado: Por revisar
+- Marca: …
+- Instalado: 2019-05-01
+- Revisar cada: 12 meses
+- Última revisión: 2026-10-02
+
+Notas libres.
+
+#### Conexiones
+
+| Hasta | Tipo | Notas |
+| --- | --- | --- |
+| Colector | Ida |  |
+
+#### Fotos
 ```
+
+## Reglas
+
+- **Cada registro, elemento y planta es una ficha `### Nombre`**: primero las propiedades `- Clave: valor`, una línea en
+  blanco, las notas libres y los apartados `####`. El nombre no se repite dentro de una casa y es con lo que se enlaza
+  en las tablas: si se cambia a mano hay que cambiarlo en todas partes (desde la app lo hace sola).
+- Posición, X e Y van de 0 a 1 sobre la imagen del plano, desde la esquina superior izquierda. Sin ellas = sin ubicar.
+- Estado de un conductor: `conocido`, `dudoso` o `desconocido`. De un elemento: vacío (funciona), `Por revisar` o
+  `Averiado`. Tipo de un punto: Luz, Enchufe, Interruptor u Otro.
+- Fechas `AAAA-MM-DD`. En las tablas, `|` se escribe `\|` y el salto de línea `<br>`.
+- En las notas de una ficha los títulos son `####` o menores. `[[Nombre]]` enlaza con otra ficha.
+- Las fotos y planos son archivos de `adjuntos/`, nombrados `![[archivo.jpg]]`.
 
 ## Lo que se garantiza
 
-- Propiedades, columnas, secciones y texto que la app no conoce se conservan al guardar.
-- Solo se escriben las notas que cambian. Si una cambió fuera mientras se editaba, manda la de la carpeta y la versión
-  de la app queda en `copias/conflicto <fecha> <nombre>.md`.
+- Propiedades, columnas y texto que la app no conoce se conservan al guardar (las secciones `##` ajenas pasan a las
+  notas de la instalación).
+- Solo se escriben los archivos que cambian. Si uno cambió fuera mientras se editaba, se juntan las dos versiones si
+  tocaron fichas o secciones distintas; si tocaron la misma, manda la de la carpeta y la de la app queda en
+  `copias/conflicto <fecha> <nombre>.md`.
 - `copias/cambios-AAAA-MM.jsonl` tiene una línea por cambio (`ts`, `col`, `accion`, `etiqueta`, `antes`, `despues`), y
   es lo que permite deshacer desde «Cambios».
+
+## Formato 1 (una nota por registro)
+
+La casa sin `formato: 2` y con notas sueltas de `tipo` planta, registro, elemento, cuadro, puntos o mantenimiento se
+sigue leyendo: al abrirla la app ofrece reunirla, y al importarla en `.zip` se reúne sola.
 
 ## `casa.json` (formato anterior)
 

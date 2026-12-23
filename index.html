@@ -330,7 +330,7 @@ header.top h1{flex:1 1 auto}
   const SIDES = [['T', 'Arriba'], ['B', 'Abajo'], ['L', 'Izquierda'], ['R', 'Derecha'], ['F', 'Fondo']];
 
   /* ---------- estado ---------- */
-  let root = null, casas = [], casa = null, pickerBusy = false;
+  let root = null, sobras = [], casas = [], casa = null, pickerBusy = false;
   let urls = {};
   let view = '', planta = '', instE = '', filt = '', q = '', qs = '', pickQ = '', zoom = false, placing = null, pickMode = false, selId = null, pendFilt = 'sin', instFilt = '', mantFilt = '';
   let abierto = '', recent = [], routeTo = '', ocultas = new Set();
@@ -447,12 +447,49 @@ header.top h1{flex:1 1 auto}
     const ex = [...new Set(filas.flatMap(f => Object.keys(f._x || {})))];
     const li = a => '| ' + a.join(' | ') + ' |';
     return [li([...cols.map(c => c[0]), ...ex.map(celda)]), li([...cols, ...ex].map(() => '---')),
-      ...filas.map(f => li([...cols.map(c => celda(c[2] ? link(f[c[1]]) : f[c[1]])), ...ex.map(k => celda((f._x || {})[k]))]))].join('\n');
+      ...filas.map(f => li([...cols.map(c => celda(f[c[1]])), ...ex.map(k => celda((f._x || {})[k]))]))].join('\n');
   }
-  const seccion = (t, ...partes) => { const p = partes.filter(Boolean).join('\n\n'); return p ? `\n## ${t}\n\n${p}\n` : ''; };
   // un título de las notas que se llame como una sección de la app baja de nivel, para no confundirse con ella
-  const RESERV = /^#{1,2}(\s+(?:plano|posiciones|puntos|conductores|fotos|conexiones|intervenciones)\s*)$/gim;
+  const RESERV = /^#{1,2}(\s+(?:cuadro|puntos|registros|elementos|plantas|mantenimiento)\s*)$/gim;
   const nota = (fm, campos, notas, ...secs) => frente(fm, campos) + (notas ? '\n' + notas.trim().replace(RESERV, '###$1') + '\n' : '') + secs.join('');
+
+  // Fichas: «### Nombre», propiedades «- Clave: valor», notas y apartados «#### …». Una por registro, elemento o planta.
+  const P_REG = [['Planta', 'planta'], ['Posición', 'xy'], ['Ubicación', 'ubicacion'], ['Aviso', 'aviso']];
+  const P_EL = [['Tipo', 'tipo'], ['Planta', 'planta'], ['Posición', 'xy'], ['Estancia', 'estancia'], ['Estado', 'estado'], ['Marca', 'marca'], ['Instalado', 'instalado'], ['Revisar cada', 'revisionMeses'], ['Última revisión', 'ultimaRevision']];
+  const P_PLANTA = [['Plano', 'plano']];
+  const SUBS = ['conductores', 'conexiones', 'fotos'], REPROP = /^\s*[-*]\s+([^:[\]|*`]{1,30}):(?:\s+(.*))?$/;
+  const vallas = ls => ls.filter(l => /^\s*(```|~~~)/.test(l)).length % 2 === 0;
+  function corta(ls, nivel, nombres) {
+    const re = new RegExp('^#{' + nivel + '}\\s+(.+?)\\s*$'), cierra = vallas(ls), pre = [], out = []; let cur = pre, cod = false;
+    for (const l of ls) {
+      if (cierra && /^\s*(```|~~~)/.test(l)) cod = !cod;
+      const h = !cod && re.exec(l);
+      if (h && (!nombres || (nombres.includes(norm(h[1])) && !out.some(x => x.n === norm(h[1]))))) out.push({ n: nombres ? norm(h[1]) : h[1], ls: cur = [] });
+      else { if (h && nombres) cur = pre; cur.push(l); }
+    }
+    return { pre, out };
+  }
+  function leeFicha(ls, cols) {
+    const { pre, out } = corta(ls, 4, SUBS), v = {}, p = []; cols.forEach(c => v[c[1]] = '');
+    let i = 0, n = 0; while (i < pre.length && !pre[i].trim()) i++;
+    let j = i; for (; j < pre.length; j++) { const m = REPROP.exec(pre[j]); if (!m) break; const c = cols.find(c => norm(c[0]) === norm(m[1].trim())); if (c) { v[c[1]] = (m[2] || '').trim(); n++; } else p.push(pre[j]); }
+    const sub = k => (out.find(x => x.n === k) || {}).ls;
+    return { v, p: n ? p : [], notas: pre.slice(n ? j : i).join('\n').trim(), sub };
+  }
+  // Los títulos de las notas de una ficha bajan de nivel para no confundirse con los de la app
+  function bajaNotas(t) {
+    const ls = String(t || '').trim().split('\n'), cierra = vallas(ls); let cod = false;
+    const r = ls.map(l => { if (/^\s*(```|~~~)/.test(l)) cod = !cod; if (cod && cierra) return l; const h = /^(#{1,4})\s+(.+?)\s*$/.exec(l); return !h ? l : (SUBS.includes(norm(h[2])) ? '##### ' : '#### ') + h[2]; });
+    if (!cierra) r.push('```'); return r.join('\n');
+  }
+  function ficha(nombre, cols, v, p, notas, ...subs) {
+    const una = x => String(x ?? '').replace(/\s+/g, ' ').trim(), l = cols.filter(c => una(v[c[1]])).map(c => `- ${c[0]}: ${una(v[c[1]])}`);
+    if (!l.length && ((p && p.length) || REPROP.test(String(notas || '').trim().split('\n')[0]))) l.push(`- ${cols[0][0]}:`);
+    l.push(...(p || [])); return `\n### ${nombre}\n` + (l.length ? '\n' + l.join('\n') + '\n' : '') + (notas ? '\n' + bajaNotas(notas) + '\n' : '') + subs.join('');
+  }
+  const apartado = (t, ...partes) => { const p = partes.filter(Boolean).join('\n\n'); return p ? `\n#### ${t}\n\n${p}\n` : ''; };
+  const leeXY = s => { const m = /^(-?[\d.]+)\s*[,;]\s*(-?[\d.]+)$/.exec(String(s).trim()); return m ? { x: coord(m[1]), y: coord(m[2]) } : { x: null, y: null }; };
+  const escXY = r => placed(r) ? num(r.x) + ', ' + num(r.y) : '';
 
   const C_CIRC = [['Posición', 'pos'], ['Tipo', 'tipo'], ['Qué alimenta', 'desc'], ['Por verificar', 'dudoso'], ['Notas', 'notas']];
   const C_PUNTO = [['Planta', 'planta', 1], ['Estancia', 'estancia'], ['Tipo', 'tipo'], ['Circuito', 'circuito'], ['X', 'x'], ['Y', 'y'], ['Notas', 'notas']];
@@ -474,8 +511,45 @@ header.top h1{flex:1 1 auto}
   const dirOf = r => r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : '';
   const base = r => r.slice(r.lastIndexOf('/') + 1).replace(/\.md$/i, '');
   function vacia(nombre) { const c = { nombre, notas: '', docs: {}, disco: new Map(), firma: new Map(), archivos: new Map(), avisos: [] }; COLS.forEach(k => c[k] = []); return c; }
+  const VIEJAS = ['planta', 'mantenimiento', 'cuadro', 'puntos', 'registro', 'elemento'];
   function construye(nombre, archivos) {
-    const c = vacia(nombre), docs = archivos.sort((a, b) => cmp(a.ruta, b.ruta)).map(a => ({ ...a, ...parte(a.texto) })).map(d => ({ ...d, tipo: norm(prop(d.fm, 'tipo')) }));
+    const docs = archivos.sort((a, b) => cmp(a.ruta, b.ruta)).map(a => ({ ...a, ...parte(a.texto) })).map(d => ({ ...d, tipo: norm(prop(d.fm, 'tipo')) }));
+    const dc = docs.find(d => d.tipo === 'casa' && !dirOf(d.ruta));
+    if (!(dc && +prop(dc.fm, 'formato') >= 2) && docs.some(d => VIEJAS.includes(d.tipo))) return deNotas(nombre, docs);
+    const c = vacia(nombre), usa = (d, dueño) => c.disco.set(d.ruta, { base: d.texto, dueño });
+    const unico = (n, tipo) => { let m = n, i = 2; const hay = x => [...c.cajas, ...c.elementos, ...c.plantas, ...c.instalaciones].some(o => norm(o.codigo || o.nombre) === norm(x)); while (hay(m)) m = n + ' ' + i++; if (m !== n) c.avisos.push(`Había dos «${n}»; ${tipo} pasa a llamarse «${m}».`); return m; };
+    const fichas = (ls, cols, fn) => { const { pre, out } = corta(ls || [], 3); out.forEach(f => fn(f.n, leeFicha(f.ls, cols))); return pre.join('\n').trim(); };
+    for (const d of docs) if (d.tipo === 'instalacion') {
+      const n = base(d.ruta); if (insNombre(c, n)) { c.avisos.push(`Hay dos instalaciones «${n}»; se ignora ${d.ruta}.`); continue; }
+      const cl = prop(d.fm, 'clase'), i = { id: uid(), nombre: n, clase: claseDe(cl), notas: '', _ruta: d.ruta, _fm: d.fm, _clase: cl, _r: {} }; i._s = secciones(d.cuerpo, ['cuadro', 'puntos', 'registros', 'elementos']); i.notas = i._s.notas; c.instalaciones.push(i); usa(d, i);
+    }
+    if (dc) {
+      const s = secciones(dc.cuerpo, ['plantas', 'mantenimiento']), t = leeTabla(s.mantenimiento, C_HIST); c.notas = s.notas; usa(dc);
+      const pre = fichas(s.plantas, P_PLANTA, (n, f) => { const im = leeFotos([f.v.plano]).fotos[0]; c.plantas.push({ id: uid(), nombre: unico(n, 'una planta'), nota: f.notas, plano: im ? im.f : f.v.plano, _p: f.p }); });
+      c.docs.casa = { ruta: dc.ruta, fm: dc.fm, plantas: pre, mant: t.resto }; t.filas.forEach(f => c.historial.push({ id: uid(), ...f, revision: si(f.revision) }));
+    }
+    for (const i of c.instalaciones) {
+      const s = i._s, inst = i.nombre; delete i._s;
+      let t = leeTabla(s.cuadro, C_CIRC); i._r.cuadro = t.resto; t.filas.forEach(f => c.circuitos.push({ id: uid(), inst, ...f, tipo: f.tipo || 'Automático', dudoso: si(f.dudoso) }));
+      t = leeTabla(s.puntos, C_PUNTO); i._r.puntos = t.resto; t.filas.forEach(f => c.puntos.push({ id: uid(), inst, ...f, x: coord(f.x), y: coord(f.y) }));
+      i._r.registros = fichas(s.registros, P_REG, (n, f) => {
+        const codigo = unico(n, 'un registro'), t = leeTabla(f.sub('conductores'), C_COND), im = leeFotos(f.sub('fotos'));
+        c.cajas.push({ id: uid(), inst, codigo, planta: unlink(f.v.planta), ...leeXY(f.v.xy), ubicacion: f.v.ubicacion, aviso: f.v.aviso, notas: f.notas, fotos: im.fotos, _p: f.p, _r: { tabla: t.resto, fotos: im.resto } });
+        t.filas.forEach((x, j) => c.conductores.push({ id: uid(), caja: codigo, orden: j + 1, ...x, estado: ESTADOS.includes(norm(x.estado)) ? norm(x.estado) : 'desconocido' }));
+      });
+      i._r.elementos = fichas(s.elementos, P_EL, (n, f) => {
+        const nombre = unico(n, 'un elemento'), t = leeTabla(f.sub('conexiones'), C_TRAMO), im = leeFotos(f.sub('fotos')), v = f.v;
+        c.elementos.push({ id: uid(), inst, nombre, tipo: v.tipo, planta: unlink(v.planta), ...leeXY(v.xy), estancia: v.estancia, estado: Object.keys(ESTADOS_EL).find(k => k === norm(v.estado) || norm(ESTADOS_EL[k]) === norm(v.estado)) || 'ok', marca: v.marca, instalado: v.instalado, revisionMeses: parseInt(v.revisionMeses, 10) || '', ultimaRevision: v.ultimaRevision, notas: f.notas, fotos: im.fotos, _p: f.p, _r: { tabla: t.resto, fotos: im.resto } });
+        t.filas.forEach(x => c.tramos.push({ id: uid(), desde: nombre, ...x }));
+      });
+    }
+    // lo que la app escribiría sin haber tocado nada: así un archivo formateado a mano no se reescribe hasta que cambia
+    for (const [r, x] of serializa(c)) { const d = c.disco.get(r); if (d) d.canon = x.t; }
+    return c;
+  }
+  // Formato 1: una nota por registro, elemento y planta. Solo se lee, para reunirlo todo.
+  function deNotas(nombre, docs) {
+    const c = vacia(nombre); c.antigua = docs.map(d => d.ruta);
     const usa = (d, dueño) => c.disco.set(d.ruta, { base: d.texto, dueño });
     const visto = new Set();
     const repe = (d, k) => { const n = norm(k + base(d.ruta)); if (visto.has(n)) { c.avisos.push(`Hay dos notas «${base(d.ruta)}»; se ignora ${d.ruta}.`); return true; } visto.add(n); return false; };
@@ -525,39 +599,56 @@ header.top h1{flex:1 1 auto}
       }
     }
     c.plantas.sort((a, b) => a.orden - b.orden || cmp(a.nombre, b.nombre));
-    // lo que la app escribiría sin haber tocado nada: así una nota formateada a mano no se reescribe hasta que cambia
-    for (const [r, x] of serializa(c)) { const d = c.disco.get(r); if (d) d.canon = x.t; }
+    // propiedades y texto que la app no usa: pasan a la ficha
+    const sabe = ['tipo', 'orden', 'planta', 'x', 'y', 'ubicacion', 'aviso', 'aparato', 'estancia', 'estado', 'marca', 'instalado', 'revision_meses', 'ultima_revision'];
+    [...c.plantas, ...c.cajas, ...c.elementos].forEach(x => { const a = x._r || {}; x._p = (x._fm || []).filter(e => e.k && !sabe.includes(e.k)).map(e => '- ' + e.raw.replace(/\n\s*/g, ' ')); x._r = { tabla: a.cond || a.con || '', fotos: a.fotos || '' }; delete x._fm; delete x._ruta; });
+    c.instalaciones.forEach(i => { const a = i._cuadro || {}, b = i._puntos || {}, u = (...l) => l.filter(Boolean).join('\n\n'); i._r = { cuadro: u(a.notas, a.resto), puntos: u(b.notas, b.resto) }; delete i._ruta; });
+    const m = c.docs.mant; if (c.docs.casa) c.docs.casa.mant = m ? [m.notas, m.resto].filter(Boolean).join('\n\n') : '';
     return c;
   }
   const insNombre = (c, n) => c.instalaciones.some(i => norm(i.nombre) === norm(n));
 
-  // Modelo → Map(ruta → {t: texto, rec})
+  // Modelo → Map(ruta → {t: texto, rec}): la nota de la casa y una por instalación
   function serializa(c) {
-    const m = new Map(), pon = (ruta, t, rec) => m.set(ruta, { t, rec });
-    const ruta = (r, n, dir, sub) => (r._ruta && (!dir || r._ruta.startsWith(dir + '/')) ? (dirOf(r._ruta) ? dirOf(r._ruta) + '/' : '') : (dir ? dir + '/' : '') + (sub ? sub + '/' : '')) + n + '.md';
-    const dc = c.docs.casa || {};
-    pon(dc.ruta || c.nombre + '.md', nota(dc.fm, [['tipo', 'casa']], c.notas));
-    c.plantas.forEach((p, i) => pon(ruta(p, p.nombre, '', 'Plantas'), nota(p._fm, [['tipo', 'planta'], ['orden', i + 1]], p.nota, seccion('Plano', p.plano && `![[${p.plano}]]`, p._r && p._r.plano)), p));
+    const m = new Map(), dc = c.docs.casa || {}, r = x => x._r || {};
+    const sec = (t, ...p) => { p = p.filter(Boolean); return p.length ? `\n## ${t}\n` + p.map(x => x[0] === '\n' ? x : '\n' + x + '\n').join('') : ''; };
+    m.set(dc.ruta || c.nombre + '.md', { t: nota(dc.fm, [['tipo', 'casa'], ['formato', 2]], c.notas,
+      sec('Plantas', dc.plantas, ...c.plantas.map(p => ficha(p.nombre, P_PLANTA, { plano: p.plano && `![[${p.plano}]]` }, p._p, p.nota))),
+      sec('Mantenimiento', tabla(C_HIST, c.historial.slice().sort((a, b) => cmp(b.fecha, a.fecha)).map(h => ({ ...h, revision: h.revision ? 'sí' : '' }))), dc.mant)) });
     for (const i of c.instalaciones) {
-      const dir = i._dir || i.nombre;
-      pon(i._ruta || `${dir}/${i.nombre}.md`, nota(i._fm, [['tipo', 'instalacion'], ['clase', i._clase && claseDe(i._clase) === i.clase ? i._clase : SISTEMAS[i.clase].corto]], i.notas), i);
-      const cs = c.circuitos.filter(x => x.inst === i.nombre).sort((a, b) => cmp(a.pos, b.pos)), ps = c.puntos.filter(x => x.inst === i.nombre);
-      const q1 = i._cuadro, q2 = i._puntos;
-      if (cs.length || q1) pon(q1 ? q1.ruta : dir + '/Cuadro.md', nota(q1 && q1.fm, [['tipo', 'cuadro']], q1 && q1.notas, seccion('Posiciones', tabla(C_CIRC, cs.map(x => ({ ...x, dudoso: x.dudoso ? 'sí' : '' }))), q1 && q1.resto)));
-      if (ps.length || q2) pon(q2 ? q2.ruta : dir + '/Puntos.md', nota(q2 && q2.fm, [['tipo', 'puntos']], q2 && q2.notas, seccion('Puntos', tabla(C_PUNTO, ps.map(x => ({ ...x, x: num(x.x), y: num(x.y) }))), q2 && q2.resto)));
-      const pos = r => [['planta', link(r.planta)], ['x', num(r.x)], ['y', num(r.y)]];
-      for (const k of c.cajas) if (k.inst === i.nombre) {
-        const ns = c.conductores.filter(n => n.caja === k.codigo).sort((a, b) => (+a.orden || 0) - (+b.orden || 0)), r = k._r || {};
-        pon(ruta(k, k.codigo, dir, 'Registros'), nota(k._fm, [['tipo', 'registro'], ...pos(k), ['ubicacion', k.ubicacion], ['aviso', k.aviso]], k.notas, seccion('Conductores', tabla(C_COND, ns), r.cond), seccion('Fotos', mdFotos(k.fotos), r.fotos)), k);
-      }
-      for (const e of c.elementos) if (e.inst === i.nombre) {
-        const r = e._r || {};
-        pon(ruta(e, e.nombre, dir), nota(e._fm, [['tipo', 'elemento'], ['aparato', e.tipo], ...pos(e), ['estancia', e.estancia], ['estado', e.estado], ['marca', e.marca], ['instalado', e.instalado], ['revision_meses', e.revisionMeses], ['ultima_revision', e.ultimaRevision]], e.notas, seccion('Conexiones', tabla(C_TRAMO, c.tramos.filter(t => t.desde === e.nombre)), r.con), seccion('Fotos', mdFotos(e.fotos), r.fotos)), e);
-      }
+      const de = l => l.filter(x => x.inst === i.nombre);
+      m.set(i._ruta && base(i._ruta) === i.nombre ? i._ruta : (i._ruta && dirOf(i._ruta) ? dirOf(i._ruta) + '/' : '') + i.nombre + '.md', { rec: i, t: nota(i._fm, [['tipo', 'instalacion'], ['clase', i._clase && claseDe(i._clase) === i.clase ? i._clase : SISTEMAS[i.clase].corto]], i.notas,
+        sec('Cuadro', tabla(C_CIRC, de(c.circuitos).sort((a, b) => cmp(a.pos, b.pos)).map(x => ({ ...x, dudoso: x.dudoso ? 'sí' : '' }))), r(i).cuadro),
+        sec('Puntos', tabla(C_PUNTO, de(c.puntos).map(x => ({ ...x, x: num(x.x), y: num(x.y) }))), r(i).puntos),
+        sec('Registros', r(i).registros, ...de(c.cajas).sort((a, b) => cmp(a.codigo, b.codigo)).map(k => ficha(k.codigo, P_REG, { ...k, xy: escXY(k) }, k._p, k.notas,
+          apartado('Conductores', tabla(C_COND, c.conductores.filter(n => n.caja === k.codigo).sort((a, b) => (+a.orden || 0) - (+b.orden || 0))), r(k).tabla), apartado('Fotos', mdFotos(k.fotos), r(k).fotos)))),
+        sec('Elementos', r(i).elementos, ...de(c.elementos).sort((a, b) => cmp(a.nombre, b.nombre)).map(e => ficha(e.nombre, P_EL, { ...e, xy: escXY(e), estado: e.estado === 'ok' ? '' : ESTADOS_EL[e.estado], revisionMeses: e.revisionMeses ? e.revisionMeses + ' meses' : '' }, e._p, e.notas,
+          apartado('Conexiones', tabla(C_TRAMO, c.tramos.filter(t => t.desde === e.nombre)), r(e).tabla), apartado('Fotos', mdFotos(e.fotos), r(e).fotos))))) });
     }
-    const dm = c.docs.mant;
-    if (c.historial.length || dm) pon(dm ? dm.ruta : 'Mantenimiento.md', nota(dm && dm.fm, [['tipo', 'mantenimiento']], dm && dm.notas, seccion('Intervenciones', tabla(C_HIST, c.historial.slice().sort((a, b) => cmp(b.fecha, a.fecha)).map(h => ({ ...h, revision: h.revision ? 'sí' : '' }))), dm && dm.resto)));
     return m;
+  }
+
+  // Dos versiones de la misma nota: si han tocado secciones distintas se juntan. canon/mio: lo de la app; base/otro: el disco.
+  function bloques(t) {
+    const m = new Map(); let k = '', h2 = '', cod = false;
+    for (const l of t.split('\n')) {
+      if (/^\s*(```|~~~)/.test(l)) cod = !cod;
+      const h = !cod && /^(#{2,3})\s+(.+?)\s*$/.exec(l);
+      if (h && (h[1].length === 2 || h2)) { if (h[1].length === 2) k = h2 = norm(h[2]); else k = h2 + '\n' + norm(h[2]); if (m.has(k)) return null; }
+      if (!m.has(k)) m.set(k, []); m.get(k).push(l);
+    }
+    for (const [x, l] of m) m.set(x, l.join('\n').trim()); return m;
+  }
+  function junta(canon, mio, bas, otro) {
+    const [C, M, B, O] = [canon, mio, bas, otro].map(bloques); if (!C || !M || !B || !O) return null;
+    const orden = [...M.keys()]; let ant = ''; for (const k of O.keys()) { if (!orden.includes(k)) orden.splice(orden.indexOf(ant) + 1, 0, k); ant = k; }
+    const out = [], hay = new Set();
+    for (const k of orden) {
+      const yo = M.get(k) !== C.get(k), el = O.get(k) !== B.get(k); if (yo && el && M.get(k) !== O.get(k)) return null;
+      const v = yo ? M.get(k) : O.get(k); if (v === undefined) continue;
+      if (k.includes('\n') && !hay.has(k.split('\n')[0])) return null; hay.add(k); if (v) out.push(v);
+    }
+    return out.join('\n\n') + '\n';
   }
 
   // Texto libre en pantalla: negrita, listas, títulos y enlaces [[…]] que se abren dentro de la app
@@ -587,9 +678,10 @@ header.top h1{flex:1 1 auto}
   /* ---------- nombres (son nombres de archivo) ---------- */
   function malNombre(n, excepto) {
     if (!n) return 'Escribe un nombre.';
+    if (excepto && (excepto.codigo || excepto.nombre) === n) return '';
     if (MALOS.test(n)) return 'El nombre no puede llevar \\ / : * ? " < > | # ^ [ ]';
     if (/^[.@]|[. ]$/.test(n) || n.length > 100) return 'Ese nombre no sirve como nombre de archivo.';
-    if (['papelera', 'archived', 'copias', 'adjuntos', 'plantas', 'registros', 'cuadro', 'puntos', 'mantenimiento'].includes(norm(n))) return `«${n}» está reservado para la app.`;
+    if (['papelera', 'archived', 'copias', 'adjuntos', 'plantas', 'registros', 'cuadro', 'puntos', 'elementos', 'mantenimiento'].includes(norm(n))) return `«${n}» está reservado para la app.`;
     if (casa) for (const r of [...cajas(), ...casa.elementos, ...plantas(), ...insts(), { nombre: casa.nombre }]) if (r !== excepto && norm(r.codigo || r.nombre) === norm(n)) return `Ya existe algo llamado «${r.codigo || r.nombre}» en esta casa.`;
     return '';
   }
@@ -648,7 +740,7 @@ header.top h1{flex:1 1 auto}
     lsc('view', v); if (planta) lsc('planta', planta);
     marca(); render(); if (!o.sel) window.scrollTo(0, 0);
   }
-  const unica = () => casas.length === 1 && casas[0].raiz;
+  const unica = () => casas.length === 1 && casas[0].raiz && !casas[0].viejo;
   function render() {
     $('#casas').hidden = !casa || unica();
     if (!casa) { if (root) renderCasas(); return; }
@@ -674,8 +766,9 @@ header.top h1{flex:1 1 auto}
     $('#tabs').hidden = $('#abar').hidden = true; $('#casas').hidden = true;
     $('#titulo').textContent = document.title = 'Infraestructura de casas'; setSync('Carpeta: ' + root.name);
     const v = $('#view');
-    v.innerHTML = `${casas.length ? `<div class="kgrid big">${casas.map((c, i) => `<button class="kbox" data-casa="${i}"><b>${c.viejo ? '📦' : '🏠'} ${esc(c.nombre)}</b><small>${c.viejo ? 'casa.json antiguo: pulsa para convertirlo a notas Markdown' : esc(c.resumen || 'Abrir')}</small></button>`).join('')}</div>` : `<div class="hero"><h2>«${esc(root.name)}» todavía no tiene casas</h2><p>Cada casa o instalación es una subcarpeta con sus notas Markdown, planos y fotos. Crea la primera, o elige otra carpeta si ya las tienes en otro sitio.</p></div>`}
+    v.innerHTML = `${casas.length ? `<div class="kgrid big">${casas.map((c, i) => `<button class="kbox" data-casa="${i}"><b>${c.viejo ? '📦' : '🏠'} ${esc(c.nombre)}</b><small>${c.viejo ? 'casa.json antiguo: pulsa para convertirlo a notas Markdown' : esc(c.resumen || 'Abrir')}</small></button>`).join('')}</div>` : `<div class="hero"><h2>«${esc(root.name)}» todavía no tiene casas</h2><p>Cada casa es una subcarpeta con un archivo Markdown por instalación, sus planos y sus fotos. Crea la primera, o elige otra carpeta si ya las tienes en otro sitio.</p></div>`}
     <div class="bigbar" style="margin-top:14px"><button class="btn primary" id="nuevac">+ Casa o instalación</button><label class="btn filebtn">Importar casa (.zip)<input type="file" id="zip" accept=".zip,application/zip"></label><button class="btn" id="otra">Elegir otra carpeta</button></div>`;
+    if (sobras.length) { v.insertAdjacentHTML('beforeend', `<div class="aviso" style="margin-top:14px"><p style="margin:0 0 8px">Hay ${sobras.length === 1 ? 'una carpeta a medias' : sobras.length + ' carpetas a medias'} de conversiones que se cortaron: ${sobras.map(esc).join(', ')}.</p><button class="btn small" id="sobras">Borrar${sobras.length === 1 ? 'la' : 'las'}…</button></div>`); $('#sobras').onclick = quitaSobras; }
     v.querySelectorAll('[data-casa]').forEach(b => b.onclick = () => { const c = casas[+b.dataset.casa]; c.viejo ? convierte(c) : abreCasa(c); });
     $('#zip').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importaZip(f); };
     $('#nuevac').onclick = openCasa; $('#otra').onclick = pickRoot;
@@ -981,26 +1074,14 @@ header.top h1{flex:1 1 auto}
       <div class="grid2"><div class="field"><label for="f-cl">Clase</label><select id="f-cl">${SIS_KEYS.map(k => `<option value="${k}"${i && i.clase === k ? ' selected' : ''}>${SISTEMAS[k].icono} ${esc(SISTEMAS[k].nombre)}</option>`).join('')}</select></div>
       <div class="field"><label for="f-nom">Nombre</label><input id="f-nom" value="${esc(i ? i.nombre : '')}" placeholder="Riego, Electricidad piscina…"></div></div>
       <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas" placeholder="Compañía, contrato, teléfono del técnico, cómo se corta…">${esc(i ? i.notas : '')}</textarea></div>
-      <p class="hint" style="margin:0">Es una subcarpeta de la casa. La clase decide los tipos y el color; las de electricidad tienen además cuadro, puntos y registros.</p>${actions(i)}`);
+      <p class="hint" style="margin:0">Es un archivo dentro de la carpeta de la casa. La clase decide los tipos y el color; las de electricidad tienen además cuadro, puntos y registros.</p>${actions(i)}`);
     const nom = $('#f-nom'), pon = () => { if (!i && !nom.dataset.t) nom.value = libre(SISTEMAS[$('#f-cl').value].corto); }; nom.oninput = () => nom.dataset.t = '1'; $('#f-cl').onchange = pon; pon();
-    if (i) $('#del').onclick = () => {
-      msg(`¿Mover la carpeta «${esc(i.nombre)}»${n ? ` (${n})` : ''} a la papelera? <button class="btn danger" id="yes">Sí, a la papelera</button>`);
-      $('#yes').onclick = () => conDisco('No se pudo borrar', async () => { await moverDir(casa.dir, i._dir, 'papelera/' + i.nombre + ' ' + sello()); });
-    };
-    $('#save').onclick = async () => {
+    if (i) wireDel('instalaciones', i.id, () => { instFilt = ''; closeSheet(); }, n ? `Se borrará con todo lo que tiene (${n}). ` : '');
+    $('#save').onclick = () => {
       const nombre = nom.value.trim(), clase = $('#f-cl').value, notas = $('#f-notas').value.trim(), mal = malNombre(nombre, i); if (mal) return msg(esc(mal));
       if (i && i.clase === 'electrico' && clase !== 'electrico' && (circuitos(i.nombre).length || cajas().some(k => k.inst === i.nombre) || puntos().some(p => p.inst === i.nombre))) return msg('Tiene cuadro, puntos o registros: tiene que seguir siendo de electricidad.');
-      if (!i) { write('instalaciones', null, { nombre, clase, notas }, () => { instFilt = nombre; quita(); go('sistemas'); }); return; }
-      if (nombre === i.nombre) return write('instalaciones', i.id, { clase, notas });
-      if (norm(nombre) === norm(i.nombre)) return msg('Cambia algo más que mayúsculas o acentos: muchos discos no los distinguen.');
-      const viejo = i.nombre;
-      conDisco('No se pudo cambiar el nombre', async () => {
-        Object.assign(i, { clase, notas }); casa.historial.forEach(h => { if (h.inst === viejo) h.inst = nombre; }); cambiaEnlace(viejo, nombre); save(); await vuelca();
-        const r = i._ruta, nd = [dirOf(i._dir), nombre].filter(Boolean).join('/');
-        await moverDir(casa.dir, i._dir, nd);
-        if (base(r) === viejo) await moverArchivo(casa.dir, nd + '/' + viejo + '.md', nd + '/' + nombre + '.md');
-        instFilt = nombre;
-      });
+      if (i && nombre !== i.nombre && norm(nombre) === norm(i.nombre)) return msg('Cambia algo más que mayúsculas o acentos: muchos discos no los distinguen.');
+      write('instalaciones', i && i.id, { nombre, clase, notas }, () => { instFilt = nombre; quita(); go('sistemas'); });
     };
   }
 
@@ -1029,7 +1110,7 @@ header.top h1{flex:1 1 auto}
   // casa: se puede borrar la carpeta `copias` y solo se pierde el poder deshacer.
   const COLNAME = { circuitos: 'Cuadro', puntos: 'Punto', cajas: 'Registro', conductores: 'Conductor', elementos: 'Elemento', tramos: 'Conexión', historial: 'Mantenimiento', plantas: 'Planta', instalaciones: 'Instalación' };
   const CLAVE = { circuitos: ['pos', 'inst'], cajas: ['codigo'], elementos: ['nombre'], plantas: ['nombre'], instalaciones: ['nombre'] };
-  const strip = o => { if (!o) return null; const r = {}; Object.keys(o).sort().forEach(k => { if (k !== 'id' && (k[0] !== '_' || k === '_x')) r[k] = o[k]; }); return JSON.parse(JSON.stringify(r)); };
+  const strip = o => { if (!o) return null; const r = {}; Object.keys(o).sort().forEach(k => { if (k !== 'id' && (k[0] !== '_' || ['_x', '_p', '_r'].includes(k)) && o[k] !== undefined) r[k] = o[k]; }); return JSON.parse(JSON.stringify(r)); };
   function etiqueta(c, d) {
     if (c === 'circuitos') return [d.pos, d.desc].filter(Boolean).join(' · ');
     if (c === 'puntos') return [d.estancia, d.circuito || 'sin circuito', d.planta].filter(Boolean).join(' · ');
@@ -1060,7 +1141,7 @@ header.top h1{flex:1 1 auto}
     const l = casa.cambios.filter(h => h.col).sort((a, b) => b.ts - a.ts).slice(0, 300);
     const cuando = ts => new Date(ts).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
     v.innerHTML = `<p class="hint">Cada alta, cambio, movimiento o borrado hecho en la app queda aquí con su versión anterior (los tres últimos meses con cambios). «Deshacer» deja el dato como estaba antes de ese cambio.</p>
-    ${l.map(h => `<div class="pend"><header><span><b style="font-family:var(--display)">${esc(COLNAME[h.col] || h.col)}</b> · ${esc(h.accion)} · <span class="hint">${esc(cuando(h.ts))}</span></span>${hechos.has(h.ts) ? '<span class="pill">Deshecho</span>' : h.col === 'instalaciones' || (!h.antes && !h.despues) ? '' : `<button class="btn" data-undo="${h.ts}">Deshacer</button>`}</header><p style="margin:0 0 8px;font-size:.88rem">${esc(h.etiqueta)}</p></div>`).join('') || '<p class="status">Aún no hay cambios registrados. Desde ahora cada edición aparecerá aquí.</p>'}`;
+    ${l.map(h => `<div class="pend"><header><span><b style="font-family:var(--display)">${esc(COLNAME[h.col] || h.col)}</b> · ${esc(h.accion)} · <span class="hint">${esc(cuando(h.ts))}</span></span>${hechos.has(h.ts) ? '<span class="pill">Deshecho</span>' : !h.antes && !h.despues ? '' : `<button class="btn" data-undo="${h.ts}">Deshacer</button>`}</header><p style="margin:0 0 8px;font-size:.88rem">${esc(h.etiqueta)}</p></div>`).join('') || '<p class="status">Aún no hay cambios registrados. Desde ahora cada edición aparecerá aquí.</p>'}`;
     v.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => deshaz(casa.cambios.find(h => h.col && h.ts === +b.dataset.undo)));
   }
   function deshaz(h) {
@@ -1068,7 +1149,7 @@ header.top h1{flex:1 1 auto}
     // sin clave propia (puntos, conductores…) se busca el que siga exactamente como lo dejó ese cambio
     const r = h.despues && (a.find(x => JSON.stringify(strip(x)) === txt) || (K && a.find(x => K.every(k => x[k] === h.despues[k]))));
     if (h.despues && !r) return setStatus('Ese dato ha vuelto a cambiar después: deshaz antes los cambios posteriores.', true);
-    if (h.antes && ['cajas', 'elementos', 'plantas'].includes(h.col)) { const mal = malNombre(h.antes.codigo || h.antes.nombre, r); if (mal) return setStatus('No se puede deshacer. ' + mal, true); }
+    if (h.antes && ['cajas', 'elementos', 'plantas', 'instalaciones'].includes(h.col)) { const mal = malNombre(h.antes.codigo || h.antes.nombre, r); if (mal) return setStatus('No se puede deshacer. ' + mal, true); }
     if (h.antes && h.antes.inst && !instDe(h.antes.inst) && h.col !== 'historial') return setStatus(`No se puede deshacer: la instalación «${h.antes.inst}» ya no existe.`, true);
     if (h.col === 'conductores' && h.antes && !caja(h.antes.caja)) return setStatus(`No se puede deshacer: el registro «${h.antes.caja}» ya no existe.`, true);
     if (h.antes) write(h.col, r ? r.id : null, h.antes, () => { }, 'deshacer'); else borra(h.col, r.id, 'deshacer');
@@ -1088,9 +1169,10 @@ header.top h1{flex:1 1 auto}
         <div class="bt"><button class="btn small" data-up="${i}"${i ? '' : ' disabled'} aria-label="Subir">↑</button><button class="btn small" data-dn="${i}"${i < plantas().length - 1 ? '' : ' disabled'} aria-label="Bajar">↓</button><button class="btn small" data-edp="${esc(p.id)}">Editar</button></div></div>`).join('')}
       <div><button class="btn primary" id="addpl">+ Planta</button></div></div>
     <div class="card"><h2>Carpeta de datos</h2>
-      <p style="margin:0">Todo está en <b>${esc(unica() ? root.name : root.name + '/' + casa.nombre)}</b>: una carpeta por instalación con sus notas <code>.md</code>, y las imágenes en <code>adjuntos/</code>. Son archivos normales: se pueden abrir con MindMap u Obsidian. Lo borrado va a <code>papelera/</code>.</p>
+      <p style="margin:0">Todo está en <b>${esc(unica() ? root.name : root.name + '/' + casa.nombre)}</b>: un archivo <code>.md</code> de la casa y uno por instalación, y las imágenes en <code>adjuntos/</code>. Son archivos normales: se pueden abrir con MindMap u Obsidian. Lo borrado va a <code>papelera/</code>.</p>
       ${casa.avisos.length ? `<div class="aviso">${casa.avisos.map(esc).join('<br>')}</div>` : ''}
-      <div class="layers"><button class="btn" id="reload">Releer de la carpeta</button><button class="btn" id="chdir">Cambiar de carpeta</button></div></div>`;
+      <div class="layers"><button class="btn" id="reload">Releer de la carpeta</button><button class="btn" id="chdir">Cambiar de carpeta</button></div></div>
+    ${unica() ? '' : '<div class="card"><h2>Borrar casa</h2><p style="margin:0">Borra la carpeta entera, con planos y fotos. Desde la app no se puede deshacer.</p><div><button class="btn danger" id="borrac">Borrar esta casa…</button></div></div>'}`;
     plantas().forEach(async p => { if (!p.plano) return; try { const u = await url(p.plano), s = v.querySelector(`[data-th="${p.id}"]`); if (s) s.innerHTML = `<img src="${u}" alt="">`; } catch (e) { } });
     $('#a-dir').onchange = () => { casa.notas = $('#a-dir').value.trim(); save(); };
     $('#ren').onclick = () => {
@@ -1108,6 +1190,14 @@ header.top h1{flex:1 1 auto}
     v.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => mv(+b.dataset.dn, 1));
     v.querySelectorAll('[data-edp]').forEach(b => b.onclick = () => openPlanta(plantas().find(p => p.id === b.dataset.edp)));
     $('#addpl').onclick = () => openPlanta();
+    const bc = $('#borrac'); if (bc) bc.onclick = () => {
+      sheet(`<h2>Borrar «${esc(casa.nombre)}»</h2><div class="field"><label for="f-bn">Escribe el nombre de la casa para confirmar</label><input id="f-bn" autocomplete="off"></div>
+        <div class="actions"><div></div><div><button class="btn" id="cancel">Cancelar</button><button class="btn danger" id="save">Borrar la casa</button></div></div>`);
+      $('#save').onclick = async () => {
+        const n = casa.nombre; if (norm($('#f-bn').value.trim()) !== norm(n)) return msg('El nombre no coincide.'); $('#save').disabled = true; msg('Borrando…');
+        try { await vuelca(); casa = null; ls('hm.ultima.' + root.name, ''); await borraCarpeta(n); quita(); await cargaRaiz('\u0000'); flash(`«${n}» borrada.`); } catch (e) { quita(); setStatus('No se pudo borrar: ' + e.message, true); if (!casa) await cargaRaiz('\u0000'); }
+      };
+    };
     $('#chdir').onclick = pickRoot;
     $('#reload').onclick = () => conDisco('No se pudo releer', async () => { await vuelca(); });
   }
@@ -1142,6 +1232,10 @@ header.top h1{flex:1 1 auto}
     const a = casa[n], i = a.findIndex(x => x.id === id); if (i < 0) return;
     const r = a.splice(i, 1)[0], extra = {}, saca = (c, f) => { extra[c] = casa[c].filter(f).map(strip); casa[c] = casa[c].filter(x => !f(x)); };
     if (n === 'cajas') { saca('conductores', x => x.caja === r.codigo); if (abierto === r.codigo) setAbierto(''); }
+    if (n === 'instalaciones') {
+      const ks = new Set(casa.cajas.filter(k => k.inst === r.nombre).map(k => k.codigo)), es = new Set(casa.elementos.filter(e => e.inst === r.nombre).map(e => e.nombre));
+      ['circuitos', 'puntos', 'cajas', 'elementos'].forEach(c => saca(c, x => x.inst === r.nombre)); saca('conductores', x => ks.has(x.caja)); saca('tramos', t => es.has(t.desde) || es.has(t.hasta)); if (ks.has(abierto)) setAbierto('');
+    }
     if (n === 'elementos') saca('tramos', t => t.desde === r.nombre || t.hasta === r.nombre);
     anota(n, accion || 'borrado', strip(r), null, extra); save();
   }
@@ -1154,6 +1248,7 @@ header.top h1{flex:1 1 auto}
       if (n === 'circuitos' && antes.pos !== r.pos) { cambia('puntos', 'circuito', antes.pos, r.pos, x => x.inst === r.inst); cambia('conductores', 'circuito', antes.pos, r.pos, x => (caja(x.caja) || {}).inst === r.inst); }
       if (n === 'cajas' && antes.codigo !== r.codigo) { cambia('conductores', 'caja', antes.codigo, r.codigo); cambia('conductores', 'enlace', antes.codigo, r.codigo); if (abierto === antes.codigo) setAbierto(r.codigo); recent = recent.map(c => c === antes.codigo ? r.codigo : c); cambiaEnlace(antes.codigo, r.codigo); }
       if (n === 'elementos' && antes.nombre !== r.nombre) { cambia('tramos', 'desde', antes.nombre, r.nombre); cambia('tramos', 'hasta', antes.nombre, r.nombre); cambia('historial', 'elemento', antes.nombre, r.nombre); cambiaEnlace(antes.nombre, r.nombre); }
+      if (n === 'instalaciones' && antes.nombre !== r.nombre) { ['circuitos', 'puntos', 'cajas', 'elementos', 'historial'].forEach(c => cambia(c, 'inst', antes.nombre, r.nombre)); if (instE === antes.nombre) instE = r.nombre; cambiaEnlace(antes.nombre, r.nombre); }
       if (n === 'plantas' && antes.nombre !== r.nombre) { ['puntos', 'cajas', 'elementos'].forEach(c => cambia(c, 'planta', antes.nombre, r.nombre)); if (planta === antes.nombre) planta = r.nombre; cambiaEnlace(antes.nombre, r.nombre); }
     }
     anota(n, accion || (antes ? 'edición' : 'alta'), antes, strip(r)); save(); after ? after(r) : closeSheet();
@@ -1398,7 +1493,7 @@ header.top h1{flex:1 1 auto}
   async function recallRoot() { try { const d = await idb(); return await new Promise(r => { const q = d.transaction('h').objectStore('h').get('root'); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); } catch (e) { return null; } }
   // Copia de lo último leído de cada casa, solo para abrir rápido: Drive tarda medio minuto en servir las notas. Manda
   // siempre la carpeta: se abre con la copia y se comprueba detrás. Se puede borrar sin perder nada.
-  const claveC = n => 'casa:' + root.name + '/' + n;
+  const claveC = n => 'casa2:' + root.name + '/' + n;
   async function leeCopia(n) { try { return await plazo((async () => { const d = await idb(); return new Promise(r => { const q = d.transaction('h').objectStore('h').get(claveC(n)); q.onsuccess = () => { d.close(); r(q.result || null); }; q.onerror = () => r(null); }); })(), 4000, 'La copia'); } catch (e) { return null; } }
   async function guardaCopia(n, v) { try { const d = await idb(); d.transaction('h', 'readwrite').objectStore('h').put(v, claveC(n)); d.close(); } catch (e) { } }
   const copiaDe = c => guardaCopia(c.nombre, { entera: true, textos: [...c.textos], firma: [...c.firma], otros: [...new Set(c.archivos.values())] });
@@ -1467,11 +1562,14 @@ header.top h1{flex:1 1 auto}
   // ¿Esta carpeta es una casa? Lo es si tiene dentro una nota con «tipo: casa».
   async function mira(h, raiz) {
     if (!raiz) pref.set(h, h.name + '/');
-    const md = []; let viejo = false;
-    for await (const [n, x] of h.entries()) if (x.kind === 'file') { if (/\.md$/i.test(n)) md.push(x); else if (n === 'casa.json') viejo = true; }
+    const md = [], tops = []; let viejo = false;
+    for await (const [n, x] of h.entries()) if (tops.push(n), x.kind === 'file') { if (/\.md$/i.test(n)) md.push(x); else if (n === 'casa.json') viejo = true; }
     md.sort((a, b) => (base(b.name) === h.name) - (base(a.name) === h.name));
-    for (const x of md) { const p = parte(await (await x.getFile()).text()); if (norm(prop(p.fm, 'tipo')) === 'casa') return { nombre: h.name, dir: h, raiz, resumen: secciones(p.cuerpo, []).notas.split('\n')[0].slice(0, 80) }; }
-    return viejo ? { nombre: h.name, dir: h, raiz, viejo: true } : null;
+    for (const x of md) { const p = parte(await (await x.getFile()).text()); if (norm(prop(p.fm, 'tipo')) === 'casa') return { nombre: h.name, dir: h, raiz, resumen: secciones(p.cuerpo, ['plantas', 'mantenimiento']).notas.split('\n')[0].slice(0, 80) }; }
+    if (viejo) return { nombre: h.name, dir: h, raiz, viejo: true };
+    // lo que deja una creación cortada: solo carpetas de la app y sin nota de casa
+    const mias = ['adjuntos', 'plantas', 'copias', ...SIS_KEYS.map(k => norm(SISTEMAS[k].corto))];
+    return !raiz && !md.length && tops.some(n => ['adjuntos', 'plantas'].includes(norm(n))) && tops.every(n => mias.includes(norm(n))) ? { sobra: h.name } : null;
   }
   // abre: nombre de la casa que abrir; sin él, la última que se usó en esta carpeta
   async function cargaRaiz(abre) {
@@ -1481,11 +1579,11 @@ header.top h1{flex:1 1 auto}
       // con copia de la última casa no hace falta recorrer la carpeta: la lista de casas se mira al volver a ella
       const u = abre ? '' : ls('hm.ultima.' + root.name), cu = u && await leeCopia(u);
       if (cu && cu.entera) try { const h = await root.getDirectoryHandle(u); pref.set(h, u + '/'); casas = [{ nombre: u, dir: h }]; if (await abreCasa(casas[0])) return; } catch (e) { if (!falta(e)) throw e; }
-      const yo = await mira(root, true); casas = yo ? [yo] : [];
-      if (!yo || yo.viejo) { const l = []; for await (const [n, h] of root.entries()) if (h.kind === 'directory' && n[0] !== '.' && !NO_ENTRA.includes(n.toLowerCase())) l.push(h); casas = casas.concat((await enLotes(l, h => plazo(mira(h), 60000, `«${h.name}»`))).filter(Boolean).sort((a, b) => cmp(a.nombre, b.nombre))); }
+      const yo = await mira(root, true); casas = yo ? [yo] : []; sobras = [];
+      if (!yo || yo.viejo) { const l = []; for await (const [n, h] of root.entries()) if (h.kind === 'directory' && n[0] !== '.' && !NO_ENTRA.includes(n.toLowerCase())) l.push(h); const todas = await enLotes(l, h => plazo(mira(h), 60000, `«${h.name}»`)); sobras = todas.filter(x => x && x.sobra).map(x => x.sobra).sort(cmp); casas = casas.concat(todas.filter(x => x && !x.sobra).sort((a, b) => cmp(a.nombre, b.nombre))); }
       setStatus('');
       const n = abre || ls('hm.ultima.' + root.name), c = unica() && !casas[0].viejo ? casas[0] : casas.find(x => !x.viejo && !x.raiz && x.nombre === n);
-      if (c) await abreCasa(c); else render();
+      if (c) { c.auto = !abre; await abreCasa(c); } else render();
     } catch (e) { setStatus('No se pudo leer la carpeta: ' + e.message, true); renderCasas(); }
   }
   async function leeCasa(x) {
@@ -1510,12 +1608,13 @@ header.top h1{flex:1 1 auto}
     const c = construye(x.nombre, [...textos].map(([ruta, texto]) => ({ ruta, texto }))); c.dir = x.dir; c.firma = firma; c.textos = textos; c.deCopia = deCopia;
     // si un nombre se repite manda el de adjuntos/
     otros.slice().sort((a, b) => a.startsWith('adjuntos/') - b.startsWith('adjuntos/')).forEach(r => { c.archivos.set(r.split('/').pop().toLowerCase(), r); c.archivos.set(r.toLowerCase(), r); });
-    if (!deCopia) copiaDe(c);
+    if (!deCopia && !c.antigua) copiaDe(c);
     return c;
   }
   async function abreCasa(x, aviso) {
     setStatus(`Leyendo «${x.nombre}»…`);
     let c; try { c = await leeCasa(x); } catch (e) { setStatus(`No se pudo leer «${x.nombre}»: ` + e.message, true); return false; }
+    if (c.antigua) { setStatus(''); casa = null; pideReunir(x, c); return true; }
     const misma = casa && casa.nombre === c.nombre; casa = c; limpiaUrls(); placing = null;
     if (!misma) {
       const js = (k, d) => { try { return JSON.parse(lsc(k)) || d; } catch (e) { return d; } };
@@ -1525,6 +1624,23 @@ header.top h1{flex:1 1 auto}
     ls('hm.ultima.' + root.name, unica() ? '' : c.nombre); setSync('Carpeta: ' + root.name);
     setStatus(''); if (c.avisos.length) setStatus(c.avisos.length === 1 ? c.avisos[0] : `Hay ${c.avisos.length} notas que revisar: mira Ajustes.`, true); else if (aviso) flash(aviso);
     marca(); render(); if (c.deCopia) { ultimoVistazo = 0; compruebaExterno(); } return true;
+  }
+  function pideReunir(x, c) {
+    if (!casas.length) casas = [x]; const auto = x.auto; x.auto = false; renderCasas(); if (auto && !unica()) return; // al arrancar no se pregunta: se enseña la lista
+    sheet(`<h2>Reunir «${esc(x.nombre)}» en pocos archivos</h2><p style="margin:0">Esta casa usa el formato anterior, con ${c.antigua.length} notas sueltas. Ahora cada instalación es un solo archivo con todo por secciones: quedarán ${c.instalaciones.length + 1}.</p>
+      <p class="hint" style="margin:0">No se pierde nada: las notas de antes quedan juntas en <code>copias/</code>.</p>
+      <div class="actions"><div></div><div><button class="btn" id="cancel">Ahora no</button><button class="btn primary" id="save">Reunir</button></div></div>`, true);
+    $('#save').onclick = async () => {
+      try {
+        const viejas = c.antigua, l = deModelo(c); l.push([`copias/notas-antiguas ${sello()}.json`, JSON.stringify([...c.textos], null, 1)]);
+        await creaCasa(x.nombre, l, { dir: x.dir, otros: [...new Set(c.archivos.values())], luego: async h => {
+          const t = await arbol(x.dir), todas = [...t.md, ...t.otros].map(a => a[0]), nuevas = new Set(l.map(a => a[0])), fuera = viejas.filter(r => !nuevas.has(r));
+          for (const top of new Set(fuera.filter(r => r.includes('/')).map(r => r.split('/')[0]))) if (todas.filter(r => r.startsWith(top + '/')).every(r => fuera.includes(r))) { await x.dir.removeEntry(top, { recursive: true }); olvida(x.dir, top); fuera.splice(0, fuera.length, ...fuera.filter(r => !r.startsWith(top + '/'))); }
+          for (const r of fuera) await quitaArchivo(x.dir, r);
+        } });
+        flash('Reunida. Las notas de antes están en copias/.');
+      } catch (e) { setStatus('No se pudo reunir: ' + e.message, true); }
+    };
   }
   async function cierraCasa() {
     try { await vuelca(); } catch (e) { return false; }
@@ -1545,7 +1661,7 @@ header.top h1{flex:1 1 auto}
   // Escribe una casa entera de una vez y la abre. archivos: [[ruta, texto | () => datos]], la nota de la casa la primera.
   // Esa nota se escribe la última: una carpeta a medias no cuenta como casa y se puede retomar.
   let creando = false;
-  async function creaCasa(nombre, archivos) {
+  async function creaCasa(nombre, archivos, en) {
     if (creando) throw new Error('ya se está creando otra casa; espera a que termine');
     creando = true; let bloqueo = null; const mal = [], total = archivos.length; let hechos = 0;
     const pinta = () => { const p = $('#prog'); if (p) { p.value = hechos; $('#progt').textContent = `${hechos} de ${total} archivos`; } };
@@ -1553,9 +1669,9 @@ header.top h1{flex:1 1 auto}
     $('#scrim').onclick = null;
     try { bloqueo = await navigator.wakeLock.request('screen'); } catch (e) { }
     try {
-      const d = await dirEn(root, nombre, true); pref.set(d, nombre + '/');
+      const d = en ? en.dir : await dirEn(root, nombre, true); if (!en) pref.set(d, nombre + '/');
       for (const r of [...new Set(archivos.map(a => dirOf(a[0])))].sort()) await dirEn(d, r, true);
-      const h = { arch: [], otros: [], firma: new Map() };
+      const h = { arch: [], otros: en ? en.otros : [], firma: new Map() };
       const uno = async ([r, x]) => {
         try {
           const data = typeof x === 'string' ? x : await x(), f = await escribe(d, r, data);
@@ -1566,8 +1682,8 @@ header.top h1{flex:1 1 auto}
       const [nota1, ...resto] = archivos, cola = resto.slice(); let fallo = null;
       await Promise.all([0, 1, 2].map(async () => { while (cola.length && !fallo) try { await uno(cola.shift()); } catch (e) { fallo = e; } }));
       if (fallo) throw fallo;
-      await uno(nota1);
-      const x = { nombre, dir: d, hecha: h }; casas = casas.filter(c => c.raiz || c.nombre !== nombre).concat(x);
+      await uno(nota1); if (en) await en.luego();
+      const x = { nombre, dir: d, hecha: h }; if (!unica()) casas = casas.filter(c => c.raiz || c.nombre !== nombre).concat(x);
       quita(); if (!(await abreCasa(x))) throw new Error('escrita, pero no se pudo abrir');
       return mal;
     } catch (e) { quita(); throw e; }
@@ -1579,10 +1695,27 @@ header.top h1{flex:1 1 auto}
     const mios = new Set(archivos.map(a => a[0]));
     for (let i = 1; ; i++) {
       const n = i > 1 ? `${nombre} ${i}` : nombre; if (!(await existe(root, n))) return n;
-      try { const h = await root.getDirectoryHandle(n); if (await mira(h)) continue; const t = await arbol(h); if ([...t.md, ...t.otros].every(([r]) => mios.has(r) || /\.crswap$/.test(r))) return n; } catch (e) { }
+      try { const h = await root.getDirectoryHandle(n); const y = await mira(h); if (y && !y.sobra) continue; const t = await arbol(h); if ([...t.md, ...t.otros].every(([r]) => mios.has(r) || /\.crswap$/.test(r))) return n; } catch (e) { }
     }
   }
   const avisoMal = mal => mal.length ? ` No se pudieron copiar ${mal.length} imágenes: ${mal.slice(0, 3).join(', ')}.` : '';
+
+  // Borra una carpeta de la raíz y espera a que el disco lo reconozca: Drive la sigue enseñando un rato, y escribir
+  // entonces con el mismo nombre iría a parar a la borrada.
+  async function borraCarpeta(n) {
+    await root.removeEntry(n, { recursive: true }); olvida(root, n);
+    try { const d = await idb(); d.transaction('h', 'readwrite').objectStore('h').delete(claveC(n)); d.close(); } catch (e) { }
+    for (let i = 0; i < 20 && await existe(root, n); i++) await espera(1000);
+  }
+  function quitaSobras() {
+    sheet(`<h2>Borrar carpetas a medias</h2><p style="margin:0">Se borrarán de «${esc(root.name)}»: <b>${sobras.map(esc).join(', ')}</b>.</p><p class="hint" style="margin:0">Son copias sin terminar de conversiones que se cortaron: no tienen la nota de la casa y la app no las puede abrir.</p>
+      <div class="actions"><div></div><div><button class="btn" id="cancel">Cancelar</button><button class="btn danger" id="save">Borrarlas</button></div></div>`, true);
+    $('#save').onclick = async () => {
+      document.querySelectorAll('.sheet button').forEach(b => b.disabled = true); const l = sobras.slice();
+      try { for (const [i, n] of l.entries()) { msg(`Borrando ${i + 1} de ${l.length}…`); await root.removeEntry(n, { recursive: true }); olvida(root, n); sobras = sobras.filter(x => x !== n); } quita(); renderCasas(); flash('Borradas.'); }
+      catch (e) { quita(); renderCasas(); setStatus('No se pudieron borrar todas: ' + e.message, true); }
+    };
+  }
 
   /* ---------- importar una casa en .zip ---------- */
   async function leeZip(file) {
@@ -1606,8 +1739,17 @@ header.top h1{flex:1 1 auto}
       const tops = new Set(l.map(([r]) => r.split('/')[0])); if (tops.size === 1 && l.every(([r]) => r.includes('/'))) { nombre = limpia([...tops][0]); l = l.map(([r, x]) => [r.slice(r.indexOf('/') + 1), x]); }
       let nota1 = null; for (const a of l) if (!nota1 && /^[^/]+\.md$/i.test(a[0]) && norm(prop(parte(new TextDecoder().decode(await a[1]())).fm, 'tipo')) === 'casa') nota1 = a;
       if (!nota1) throw new Error('dentro no hay ninguna casa (falta la nota con «tipo: casa»)');
-      l = [nota1, ...l.filter(a => a !== nota1)]; const n = await destino(nombre || 'Mi casa', l); setStatus('');
-      const mal = await creaCasa(n, l); setStatus(`Importada en la carpeta «${n}».` + avisoMal(mal), !!mal.length, !mal.length);
+      l = [nota1, ...l.filter(a => a !== nota1)]; nombre = nombre || 'Mi casa';
+      // si viene en el formato de muchas notas, se reúne al importar
+      const esNota = a => /\.md$/i.test(a[0]) && !NO_ENTRA.includes(a[0].split('/')[0].toLowerCase()), c = construye(nombre, await Promise.all(l.filter(esNota).map(async ([ruta, x]) => ({ ruta, texto: new TextDecoder().decode(await x()) }))));
+      if (c.antigua) l = [...deModelo(c), ...l.filter(a => !esNota(a))];
+      setStatus(''); const pon = async n => { const mal = await creaCasa(n, l); setStatus(`Importada en la carpeta «${n}».` + avisoMal(mal), !!mal.length, !mal.length); };
+      const ya = casas.find(x => !x.raiz && !x.viejo && norm(x.nombre) === norm(nombre)); if (!ya) return await pon(await destino(nombre, l));
+      sheet(`<h2>Ya hay una casa «${esc(ya.nombre)}»</h2><p style="margin:0">El .zip trae ${c.cajas.length} registros, ${c.puntos.length} puntos y ${c.elementos.length} elementos. ¿Qué hago con la que ya está en la carpeta?</p>
+        <div class="actions"><div><button class="btn danger" id="sust">Borrarla y poner la del .zip</button></div><div><button class="btn" id="cancel">Cancelar</button><button class="btn" id="save">Dejar las dos</button></div></div>`, true);
+      const va = fn => async () => { document.querySelectorAll('.sheet button').forEach(b => b.disabled = true); try { await fn(); } catch (e) { quita(); setStatus('No se pudo importar: ' + e.message + '.', true); } };
+      $('#save').onclick = va(async () => pon(await destino(nombre, l)));
+      $('#sust').onclick = va(async () => { msg('Borrando la anterior…'); await borraCarpeta(ya.nombre); casas = casas.filter(x => x !== ya); await pon(await destino(nombre, l)); });
     } catch (e) { setStatus('No se pudo importar: ' + e.message + '.', true); }
   }
 
@@ -1666,17 +1808,21 @@ header.top h1{flex:1 1 auto}
   async function flush() {
     if (saving) { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 300); return; }
     if (!dirty || !casa) return;
-    saving = true; dirty = false; const c = casa, choques = [];
+    saving = true; dirty = false; const c = casa, choques = []; let juntas = false;
     try {
       if (!(await permiso(root, false))) throw new Error('el navegador ha retirado el permiso de escritura; vuelve a abrir la app y acéptalo');
       const nuevo = serializa(c);
       const choque = async (ruta, t) => { choques.push(base(ruta)); await escribe(c.dir, `copias/conflicto ${sello()} ${base(ruta)}.md`, t); };
       for (const [ruta, x] of nuevo) {
-        const b = c.disco.get(ruta); if (b && b.canon === x.t) { if (x.rec) x.rec._ruta = ruta; continue; }
+        const b = c.disco.get(ruta); if (b && b.canon === x.t) { if (x.rec) x.rec._ruta = ruta; continue; } // sin cambios
         const real = await leeTxt(c.dir, ruta);
-        if (real !== null && real !== x.t && real !== (b ? b.base : null)) { await choque(ruta, x.t); continue; }
+        if (real !== null && real !== x.t && real !== (b ? b.base : null)) {
+          const u = b && junta(b.canon, x.t, b.base, real); if (!u) { await choque(ruta, x.t); continue; }
+          // la app aún no conoce lo que venía de fuera: se deja como cambio pendiente de releer
+          await escribe(c.dir, ruta, u); c.disco.set(ruta, { base: x.t, canon: x.t }); c.firma.set(ruta, ''); c.textos.set(ruta, u); juntas = true; if (x.rec) x.rec._ruta = ruta; continue;
+        }
         const f = await escribe(c.dir, ruta, x.t); c.disco.set(ruta, { base: x.t, canon: x.t }); c.firma.set(ruta, firmaDe(f)); c.textos.set(ruta, x.t);
-        if (x.rec) { x.rec._ruta = ruta; if (c.instalaciones.includes(x.rec) && !x.rec._dir) x.rec._dir = dirOf(ruta); }
+        if (x.rec) x.rec._ruta = ruta;
       }
       // lo que ya no está en el modelo: si solo cambió de nombre o carpeta se quita; si se borró, a la papelera
       for (const [ruta, b] of [...c.disco]) if (!nuevo.has(ruta)) {
@@ -1694,6 +1840,7 @@ header.top h1{flex:1 1 auto}
       dirty = true; setSync('Sin guardar', true);
       setStatus('No se pudo guardar: ' + e.message + '. Los cambios siguen en pantalla y se reintenta solo.', true); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 8000);
     } finally { saving = false; }
+    if (juntas && casa === c) { ultimoVistazo = 0; setTimeout(compruebaExterno, 50); }
     if (choques.length && casa === c && !ocupado) {
       if (dirty) return void flush();
       quita(); await abreCasa({ nombre: c.nombre, dir: c.dir, fresco: true });
