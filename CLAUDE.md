@@ -36,6 +36,8 @@ actualizarlo en el mismo commit. **Lo que la app no entiende se conserva** (`_fm
   `openCaja`, `openCond`, `openLink`.
 - **Plano** — `renderPlan`: una planta (`planta`), capas apagadas en `ocultas` (`puntos`, `registros`,
   `i:<instalación>`). `placing` es el modo «toca el plano»; `coloca()` lo inicia.
+  `zoomPlano()` amplía solo la imagen (pellizco, botones, Ctrl+rueda): las marcas no cambian de tamaño y `centro` conserva el
+  sitio al repintar.
 - **Instalaciones y elementos** — `renderSistemas`, `openInst`, `openEl`, `openTramo`, `openNota`; `proxima()`, `aviso()`.
 - **Edición** — `sheet()`; todo cambio pasa por `write(colección, id, datos, después)` o `borra()`, que arrastran los
   enlaces y apuntan el cambio (`anota`, `deshaz`, pestaña «Cambios»).

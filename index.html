@@ -97,26 +97,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fchip .dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 .68rem var(--mono)}
 .fchip small{font-weight:400;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fchip[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
-.planbox{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:78vh;position:relative}
+.planbox{touch-action:pan-x pan-y;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:78vh;position:relative}
 .plan{position:relative;width:100%;margin:0 auto;user-select:none;-webkit-user-select:none;min-height:120px}
-.plan.z2{width:200%}
 .plan img{display:block;width:100%;max-width:none;filter:var(--plan-filter)}
 .plan .noplan{padding:40px 16px;text-align:center;color:var(--muted)}
 .plan.placing{cursor:crosshair}
+.zooms{display:inline-flex;gap:4px}.zooms .btn{min-width:44px}
 .mk{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;color:#fff;font:600 .72rem var(--mono);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.45);padding:0;transition:opacity .15s,transform .15s;z-index:2}
-.plan.z2 .mk{width:34px;height:34px;font-size:.8rem}
 .mk.dim{opacity:.18}
 .mk.hit{transform:translate(-50%,-50%) scale(1.35);z-index:5}
 .mk.sel{outline:3px solid var(--fg);outline-offset:2px;z-index:6}
 .rb{position:absolute;transform:translate(-50%,-50%);min-width:30px;height:22px;padding:0 4px;border-radius:3px;background:var(--panel);color:var(--box);border:2px solid var(--box);font:600 .64rem var(--mono);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.35);z-index:3}
-.plan.z2 .rb{height:26px;font-size:.74rem}
 .rb.has-unk{border-color:var(--unk);color:var(--unk)}
 .rb.has-dud{border-color:var(--dud)}
 .bdg{position:absolute;top:-8px;right:-8px;min-width:16px;height:16px;border-radius:8px;background:var(--unk);color:#fff;font:600 .6rem var(--mono);display:grid;place-items:center;padding:0 3px}
 .bdg.amb{background:var(--dud)}
 .rb.sel,.el.sel{outline:3px solid var(--accent);outline-offset:2px;z-index:6}
 .el{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:7px;border:2.5px solid var(--sc);background:var(--panel);display:grid;place-items:center;font-size:15px;line-height:1;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.4);padding:0;z-index:4;color:var(--fg)}
-.plan.z2 .el{width:36px;height:36px;font-size:18px}
 .el.hit{transform:translate(-50%,-50%) scale(1.35)}
 .links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .links line{stroke-width:1.8;vector-effect:non-scaling-stroke}
@@ -126,7 +123,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .links line.d2{stroke-dasharray:2 3}
 .planhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .hint{font-size:.85rem;color:var(--muted)}
-.placebar{background:var(--accent-soft);color:var(--ink-accent);border-radius:6px;padding:8px 10px;font-size:.9rem;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.placebar{position:sticky;top:0;z-index:20;background:var(--accent-soft);color:var(--ink-accent);border-radius:6px;padding:8px 10px;font-size:.9rem;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
 .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:12px}
 .room{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0;text-align:left;font:inherit;color:inherit;cursor:pointer;appearance:none}
 .room:hover{border-color:var(--accent)}
@@ -332,7 +329,7 @@ header.top h1{flex:1 1 auto}
   /* ---------- estado ---------- */
   let root = null, sobras = [], casas = [], casa = null, pickerBusy = false;
   let urls = {};
-  let view = '', planta = '', instE = '', filt = '', q = '', qs = '', pickQ = '', zoom = false, placing = null, pickMode = false, selId = null, pendFilt = 'sin', instFilt = '', mantFilt = '';
+  let view = '', planta = '', instE = '', filt = '', q = '', qs = '', pickQ = '', zoom = 1, centro = { x: .5, y: 0 }, placing = null, pickMode = false, selId = null, pendFilt = 'sin', instFilt = '', mantFilt = '';
   let abierto = '', recent = [], routeTo = '', ocultas = new Set();
 
   const $ = s => document.querySelector(s);
@@ -817,6 +814,36 @@ header.top h1{flex:1 1 auto}
   function boxState(code) { const cs = condsOf(code); return { unk: cs.filter(n => n.estado === 'desconocido').length, dud: cs.filter(n => n.estado === 'dudoso').length, n: cs.length }; }
 
   /* ---------- Plano ---------- */
+  // Zoom solo de la imagen: crece el ancho de .plan y las marcas, que van en % y con tamaño fijo, no cambian. `centro` es
+  // el punto del plano (0 a 1) que se ve en medio, para no perder el sitio al volver a pintar.
+  const ZMAX = 8, razon = {}; let pellizco = 0;
+  const aPlano = () => { const b = $('#planbox'), a = document.querySelector('.placebar'); if (b) window.scrollTo(0, scrollY + b.getBoundingClientRect().top - (a ? a.offsetHeight + 16 : 8) - (parseFloat(getComputedStyle(a || b).top) || 0)); };
+  function seVe(m) { const a = m.getBoundingClientRect(), b = $('#planbox').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.top >= Math.max(0, b.top) && a.bottom <= Math.min(innerHeight, b.bottom); }
+  function zoomPlano(pl) {
+    const box = $('#planbox'), plan = $('#plan'), img = $('#planimg'); let listo = false;
+    // deja el punto (u, w) del plano bajo la posición (x, y) de la pantalla
+    const lleva = (u, w, x, y) => { const r = plan.getBoundingClientRect(); box.scrollLeft += r.left + u * r.width - x; box.scrollTop += r.top + w * r.height - y; };
+    const medio = () => { const b = box.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    const en = (x, y) => { const r = plan.getBoundingClientRect(); return [(x - r.left) / r.width, (y - r.top) / r.height]; };
+    const apunta = () => { if (listo && box.isConnected) { const [x, y] = en(...medio()); centro = { x, y }; } };
+    const letrero = () => { $('#zoom').textContent = '×' + (Math.round(zoom * 10) / 10).toLocaleString('es-ES'); $('#zoom').disabled = $('#zmenos').disabled = zoom <= 1; $('#zmas').disabled = zoom >= ZMAX; };
+    const pon = (z, u, w, x, y) => { zoom = Math.min(ZMAX, Math.max(1, z)); plan.style.width = zoom * 100 + '%'; lleva(u, w, x, y); letrero(); };
+    const fija = () => { ls('hm.zoom.plano', String(zoom)); apunta(); };
+    const boton = f => () => { const m = medio(), p = en(...m); pon(f(zoom), ...p, ...medio()); fija(); };
+    $('#zmas').onclick = boton(z => z * 1.5); $('#zmenos').onclick = boton(z => z / 1.5 < 1.05 ? 1 : z / 1.5); $('#zoom').onclick = boton(() => 1);
+    const coloca = () => { lleva(centro.x, centro.y, ...medio()); listo = true; };
+    letrero(); if (!img || razon[pl.plano]) coloca();
+    if (img) img.addEventListener('load', () => { if (!img.naturalHeight || !box.isConnected) return; razon[pl.plano] = img.naturalWidth / img.naturalHeight; if (!listo) coloca(); });
+    box.addEventListener('scroll', apunta, { passive: true });
+    let g = null; const dos = t => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1 });
+    const empieza = ev => { if (ev.touches.length !== 2) { g = null; return; } if (ev.cancelable) ev.preventDefault(); const t = dos(ev.touches); g = { d: t.d, z: zoom, p: en(t.x, t.y) }; };
+    const acaba = ev => { if (!g) return; if (ev.touches.length !== 2) { g = null; pellizco = Date.now(); fija(); } };
+    box.addEventListener('touchstart', empieza, { passive: false });
+    box.addEventListener('touchmove', ev => { if (!g || ev.touches.length !== 2) return; if (ev.cancelable) ev.preventDefault(); const t = dos(ev.touches); pon(g.z * t.d / g.d, ...g.p, t.x, t.y); }, { passive: false });
+    box.addEventListener('touchend', acaba); box.addEventListener('touchcancel', acaba);
+    // escritorio: Ctrl + rueda, o pellizco en el panel táctil
+    box.addEventListener('wheel', ev => { if (!ev.ctrlKey) return; ev.preventDefault(); pon(zoom * Math.exp(-Math.max(-60, Math.min(60, ev.deltaY)) / 150), ...en(ev.clientX, ev.clientY), ev.clientX, ev.clientY); fija(); }, { passive: false });
+  }
   function renderPlan(v) {
     if (!plantas().length) {
       v.innerHTML = `<div class="hero"><h2>Aún no hay plantas</h2><p>Añade una planta en Ajustes y elige la imagen de su plano (foto o captura vale).</p><div class="row-b"><button class="btn primary" id="toaj">Ir a Ajustes</button></div></div>`;
@@ -851,9 +878,9 @@ header.top h1{flex:1 1 auto}
         <button class="seg" data-capa="registros" aria-pressed="${showR}"><i style="border:2px solid var(--box)"></i>Registros</button>` : ''}
         ${capasI.map(i => `<button class="seg" data-capa="i:${esc(i.nombre)}" aria-pressed="${ver(i.nombre)}"><i style="background:${SISTEMAS[i.clase].color}"></i>${esc(i.nombre)}</button>`).join('')}
       </div>
-      <div class="layers"><button class="btn" id="zoom">${zoom ? 'Ajustar' : 'Ampliar ×2'}</button>${hayE ? '<button class="btn" id="addk">+ Registro</button><button class="btn" id="addp">+ Punto</button>' : ''}<button class="btn primary" id="adde">+ Elemento</button></div></div>
+      <div class="layers"><span class="zooms" role="group" aria-label="Zoom del plano"><button class="btn" id="zmenos" aria-label="Alejar el plano">−</button><button class="btn" id="zoom" aria-label="Ver el plano entero"></button><button class="btn" id="zmas" aria-label="Acercar el plano">+</button></span>${hayE ? '<button class="btn" id="addk">+ Registro</button><button class="btn" id="addp">+ Punto</button>' : ''}<button class="btn primary" id="adde">+ Elemento</button></div></div>
     ${showP && used.length ? `<div class="filters">${used.map(c => { const [i, pos] = [c.slice(0, c.lastIndexOf('|')), c.slice(c.lastIndexOf('|') + 1)], x = circ(pos, i); return `<button class="fchip" aria-pressed="${filt === c || (!!pos && filt === pos)}" data-f="${esc(c)}"><span class="dot" style="background:${col(pos)}">${esc(short(pos))}</span>${esc(pos || 'Sin asignar')} <small>${esc(x ? x.desc : 'Sin asignar')}${varias ? ' · ' + esc(i) : ''}</small></button>`; }).join('')}</div>` : ''}
-    <div class="planbox" id="planbox"><div class="plan${zoom ? ' z2' : ''}${placing ? ' placing' : ''}" id="plan">${pl.plano ? `<img id="planimg" alt="Plano ${esc(pl.nombre.toLowerCase())}" draggable="false"${urls[pl.plano] ? ` src="${urls[pl.plano]}"` : ''}>` : '<div class="noplan">Esta planta no tiene imagen de plano. Puedes marcar igualmente, o elegir una en Ajustes.</div>'}
+    <div class="planbox" id="planbox"><div class="plan${placing ? ' placing' : ''}" id="plan" style="width:${zoom * 100}%">${pl.plano ? `<img id="planimg" alt="Plano ${esc(pl.nombre.toLowerCase())}" draggable="false"${razon[pl.plano] ? ` style="aspect-ratio:${razon[pl.plano]}"` : ''}${urls[pl.plano] ? ` src="${urls[pl.plano]}"` : ''}>` : '<div class="noplan">Esta planta no tiene imagen de plano. Puedes marcar igualmente, o elegir una en Ajustes.</div>'}
       <svg class="links" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${[...pares.values()].map(([a, b]) => lin(a, b, 'class="caja"')).join('')}${lines}</svg>
       ${pts.filter(placed).map(p => `<button class="mk t-${esc(norm(p.tipo).replace(/[^a-z]/g, ''))}${fk(p) ? '' : ' dim'}${p.id === selId ? ' sel' : ''}" data-id="${esc(p.id)}" style="left:${p.x * 100}%;top:${p.y * 100}%;background:${col(p.circuito)}" title="${esc([p.tipo, p.circuito || 'Sin asignar', p.estancia].filter(Boolean).join(' · '))}" aria-label="${esc([p.tipo, p.circuito || 'Sin asignar', p.estancia].filter(Boolean).join(', '))}">${esc(short(p.circuito))}</button>`).join('')}
       ${kp.map(k => { const s = boxState(k.codigo); return `<button class="rb${s.unk ? ' has-unk' : s.dud ? ' has-dud' : ''}${k.codigo === selId ? ' sel' : ''}${k.codigo === abierto ? ' ab' : abLinks.includes(k.codigo) ? ' abl' : ''}" data-k="${esc(k.codigo)}" style="left:${k.x * 100}%;top:${k.y * 100}%" aria-label="Registro ${esc(k.codigo)}${s.unk ? `, ${s.unk} sin identificar` : ''}">${esc(tag(k.codigo))}${s.unk ? `<span class="bdg">${s.unk}</span>` : ''}</button>`; }).join('')}
@@ -865,7 +892,7 @@ header.top h1{flex:1 1 auto}
     ${Object.keys(rooms).length ? `<div class="rooms">${Object.keys(rooms).sort(cmp).map(r => `<button class="room" data-room="${esc(r)}"><b>${esc(r || 'Sin estancia')}</b><span class="dots">${rooms[r].p.map(p => `<span style="background:${col(p.circuito)}">${esc(p.circuito || '?')}</span>`).join('')}${rooms[r].e.map(e => `<em title="${esc(e.nombre)}">${esc(icono(e))}</em>`).join('')}</span></button>`).join('')}</div>` : ''}`;
 
     if (pl.plano && !urls[pl.plano]) url(pl.plano).then(u => { const i = $('#planimg'); if (i && pl.nombre === planta) i.src = u; }).catch(() => setStatus(`No encuentro el plano «${pl.plano}» en la carpeta. Cámbialo en Ajustes.`, true));
-    $('#zoom').onclick = () => { zoom = !zoom; ls('hm.zoom', zoom ? '1' : '0'); renderPlan(v); };
+    zoomPlano(pl);
     const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
     on('#addp', () => { muestra('puntos'); muestra('i:' + instE); placing = { kind: 'punto', new: true }; renderPlan(v); });
     on('#addk', () => openCaja({ planta, inst: instE, x: null, y: null }));
@@ -884,10 +911,10 @@ header.top h1{flex:1 1 auto}
       const m = v.querySelector('.mk.hit,.el.hit'); m && m.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
       setTimeout(() => v.querySelectorAll('.hit').forEach(m => m.classList.remove('hit')), 1600);
     });
-    if (selId) { const m = v.querySelector('.rb.sel,.mk.sel,.el.sel'); m && setTimeout(() => m.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }), 80); }
+    if (selId) { const m = v.querySelector('.rb.sel,.mk.sel,.el.sel'); m && setTimeout(() => { if (!seVe(m)) m.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 80); }
     $('#plan').addEventListener('click', ev => {
-      if (!placing) return;
-      const r = $('#plan').getBoundingClientRect(), pc = (a, b, c) => Math.round(Math.min(1, Math.max(0, (a - b) / c)) * 1000) / 1000;
+      if (!placing || Date.now() - pellizco < 400) return;
+      const r = $('#plan').getBoundingClientRect(), pc = (a, b, c) => Math.round(Math.min(1, Math.max(0, (a - b) / c)) * 10000) / 10000;
       const x = pc(ev.clientX, r.left, r.width), y = pc(ev.clientY, r.top, r.height), p = placing; placing = null;
       if (p.kind === 'punto') { renderPlan(v); return p.new ? openPunto({ planta, inst: instE, circuito: filt ? filt.split('|').pop() : '', x, y }) : openPunto({ ...p.data, x, y, planta }, p.id); }
       if (p.new) { renderPlan(v); return openEl({ planta, x, y, inst: ultInst(), estado: 'ok' }); }
@@ -899,7 +926,7 @@ header.top h1{flex:1 1 auto}
   const ultInst = () => (instFilt && instDe(instFilt) || instDe(lsc('inst')) || insts().find(i => i.clase !== 'electrico') || insts()[0] || {}).nombre;
   function coloca(kind, r, back) {
     pickMode = false; quita(); muestra('i:' + r.inst); if (kind === 'caja') muestra('registros'); if (plantaDe(r.planta)) planta = r.planta;
-    view = 'plano'; lsc('view', view); lsc('planta', planta); placing = { kind, id: r.id, code: r.codigo, back: !!back }; marca(); render(); window.scrollTo(0, 0);
+    view = 'plano'; lsc('view', view); lsc('planta', planta); placing = { kind, id: r.id, code: r.codigo, back: !!back }; marca(); render(); aPlano();
   }
 
   /* ---------- Sin resolver ---------- */
@@ -1289,7 +1316,7 @@ header.top h1{flex:1 1 auto}
     wireDel('puntos', id);
     const collect = () => ({ inst: d.inst, planta: d.planta, x: d.x, y: d.y, tipo: $('#f-ti').value, circuito: $('#f-circ').value, estancia: $('#f-est').value.trim(), notas: $('#f-notas').value.trim() });
     const fi = $('#f-in'); if (fi) fi.onchange = () => { const x = { ...collect(), inst: fi.value, circuito: '' }; instE = fi.value; openPunto(x); };
-    const mv = $('#move'); if (mv) mv.onclick = () => { const data = collect(); quita(); go('plano', { planta: plantaDe(d.planta) ? d.planta : planta }); placing = { kind: 'punto', id, data }; render(); };
+    const mv = $('#move'); if (mv) mv.onclick = () => { const data = collect(); quita(); go('plano', { planta: plantaDe(d.planta) ? d.planta : planta }); placing = { kind: 'punto', id, data }; render(); aPlano(); };
     $('#cancel').onclick = $('#scrim').onclick = () => { selId = null; closeSheet(); };
     $('#save').onclick = () => { const data = collect(); if (!data.estancia) return msg('Indica la estancia.'); selId = null; ls('hm.ptipo', data.tipo); write('puntos', id, data); };
   }
@@ -1876,7 +1903,7 @@ header.top h1{flex:1 1 auto}
     if (h) $('#abrir').onclick = async () => { try { if (await permiso(h, true)) { root = h; await cargaRaiz(); } else setStatus('Sin permiso no puedo leer la carpeta. Vuelve a pulsar y acepta.', true); } catch (e) { setStatus('No se pudo abrir la carpeta: ' + e.message, true); } };
   }
   async function arranque() {
-    zoom = ls('hm.zoom') === '1'; $('#casas').onclick = cierraCasa;
+    zoom = Math.min(ZMAX, Math.max(1, +ls('hm.zoom.plano') || 1)); $('#casas').onclick = cierraCasa;
     if (!('showDirectoryPicker' in window)) {
       $('#view').innerHTML = '<div class="hero"><h2>Este navegador no puede abrir carpetas</h2><p>La app guarda los datos en una carpeta tuya mediante la API de acceso a archivos, que tienen Chrome y Edge (escritorio y Android). Ábrela con uno de ellos.</p></div>';
       return;
