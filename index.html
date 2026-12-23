@@ -248,6 +248,9 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
 .rb.abl{border-color:var(--accent);color:var(--ink-accent)}
 .kbox[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
 .kbox.add{border-style:dashed;color:var(--ink-accent)}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:100px}
+.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .kgrid.big{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .kgrid.big .kbox{padding:16px;min-height:76px}
 .kgrid.big .kbox b{font:700 1.1rem var(--display)}
@@ -590,7 +593,7 @@ header.top h1{flex:1 1 auto}
     if (casa) for (const r of [...cajas(), ...casa.elementos, ...plantas(), ...insts(), { nombre: casa.nombre }]) if (r !== excepto && norm(r.codigo || r.nombre) === norm(n)) return `Ya existe algo llamado «${r.codigo || r.nombre}» en esta casa.`;
     return '';
   }
-  const limpia = s => String(s || '').replace(new RegExp(MALOS.source, 'g'), '-').replace(/^[.@]+|[. ]+$/g, '').trim().slice(0, 90);
+  const limpia = s => String(s || '').replace(new RegExp(MALOS.source, 'g'), '-').trim().slice(0, 90).replace(/^[.@\s]+|[.\s]+$/g, '');
   function libre(n, excepto) { n = limpia(n) || 'Elemento'; let r = n, i = 2; while (malNombre(r, excepto)) r = n + ' ' + i++; return r; }
 
   /* ---------- fechas y revisiones ---------- */
@@ -620,6 +623,7 @@ header.top h1{flex:1 1 auto}
   function marca() { if (!(history.state && history.state.hm)) history.pushState({ hm: 1 }, ''); }
   window.addEventListener('popstate', async () => {
     if (!$('#lightbox').hidden) { $('#lightbox').hidden = true; $('#lightbox').innerHTML = ''; }
+    else if (creando) { }
     else if (!$('#editor').hidden) closeSheet();
     else if (casa && (placing || pickMode)) { placing = null; pickMode = false; render(); }
     else if (casa && view !== portada()) go(portada());
@@ -671,8 +675,9 @@ header.top h1{flex:1 1 auto}
     $('#titulo').textContent = document.title = 'Infraestructura de casas'; setSync('Carpeta: ' + root.name);
     const v = $('#view');
     v.innerHTML = `${casas.length ? `<div class="kgrid big">${casas.map((c, i) => `<button class="kbox" data-casa="${i}"><b>${c.viejo ? '📦' : '🏠'} ${esc(c.nombre)}</b><small>${c.viejo ? 'casa.json antiguo: pulsa para convertirlo a notas Markdown' : esc(c.resumen || 'Abrir')}</small></button>`).join('')}</div>` : `<div class="hero"><h2>«${esc(root.name)}» todavía no tiene casas</h2><p>Cada casa o instalación es una subcarpeta con sus notas Markdown, planos y fotos. Crea la primera, o elige otra carpeta si ya las tienes en otro sitio.</p></div>`}
-    <div class="bigbar" style="margin-top:14px"><button class="btn primary" id="nuevac">+ Casa o instalación</button><button class="btn" id="otra">Elegir otra carpeta</button></div>`;
+    <div class="bigbar" style="margin-top:14px"><button class="btn primary" id="nuevac">+ Casa o instalación</button><label class="btn filebtn">Importar casa (.zip)<input type="file" id="zip" accept=".zip,application/zip"></label><button class="btn" id="otra">Elegir otra carpeta</button></div>`;
     v.querySelectorAll('[data-casa]').forEach(b => b.onclick = () => { const c = casas[+b.dataset.casa]; c.viejo ? convierte(c) : abreCasa(c); });
+    $('#zip').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importaZip(f); };
     $('#nuevac').onclick = openCasa; $('#otra').onclick = pickRoot;
   }
   function openCasa() {
@@ -688,8 +693,8 @@ header.top h1{flex:1 1 auto}
       try {
         if (await existe(root, nombre)) { $('#save').disabled = false; return msg('Ya hay una carpeta con ese nombre.'); }
         const c = vacia(nombre); cl.forEach(k => c.instalaciones.push({ id: uid(), nombre: SISTEMAS[k].corto, clase: k, notas: '' }));
-        await creaCasa(c); quita(); await cargaRaiz(nombre); if (casa) go('ajustes');
-      } catch (e) { msg('No se pudo crear: ' + esc(e.message)); const b = $('#save'); if (b) b.disabled = false; }
+        await creaCasa(nombre, deModelo(c)); if (casa) go('ajustes');
+      } catch (e) { setStatus('No se pudo crear: ' + e.message, true); }
     };
   }
 
@@ -1394,19 +1399,41 @@ header.top h1{flex:1 1 auto}
   async function permiso(h, pedir) { if (!h.queryPermission) return true; const mode = 'readwrite'; if (await h.queryPermission({ mode }) === 'granted') return true; return !!pedir && (await h.requestPermission({ mode })) === 'granted'; }
 
   const falta = e => e.name === 'NotFoundError';
-  async function dirEn(d, ruta, crear) { for (const p of ruta.split('/').filter(Boolean)) d = await d.getDirectoryHandle(p, { create: !!crear }); return d; }
-  async function archivo(d, ruta, crear) { return (await dirEn(d, dirOf(ruta), crear)).getFileHandle(ruta.split('/').pop(), { create: !!crear }); }
-  async function leeTxt(d, ruta) { try { return await (await (await archivo(d, ruta)).getFile()).text(); } catch (e) { if (falta(e)) return null; throw e; } }
-  async function escribe(d, ruta, data) { const h = await archivo(d, ruta, true), w = await h.createWritable(); try { await w.write(data); await w.close(); } catch (e) { try { await w.abort(); } catch (x) { } throw e; } return h.getFile(); }
-  async function existe(d, ruta) { try { const p = await dirEn(d, dirOf(ruta)), n = ruta.split('/').pop(); try { await p.getDirectoryHandle(n); return true; } catch (e) { if (falta(e)) { await p.getFileHandle(n); } return true; } } catch (e) { if (falta(e)) return false; throw e; } }
-  async function quitaArchivo(d, ruta) { await (await dirEn(d, dirOf(ruta))).removeEntry(ruta.split('/').pop()); }
+  // Google Drive en Android tarda en enseñar lo que se acaba de crear: volver a buscar una carpeta recién hecha dice que
+  // no existe y crear otra vez la duplica. Por eso lo creado en esta sesión se recuerda un rato por su ruta.
+  const nuevos = new Map(), pref = new WeakMap(); // pref: carpeta → su ruta desde la raíz ('' la raíz, 'Mi casa/' una casa)
+  const rutaN = (d, r) => pref.has(d) ? pref.get(d) + r : null;
+  const recien = k => { const e = k !== null && nuevos.get(k); return e && Date.now() - e.t < 6e5 ? e.h : null; };
+  function olvida(d, r) { const k = rutaN(d, r); let n = 0; if (k !== null) for (const x of [...nuevos.keys()]) if (x === k || x.startsWith(k + '/')) { nuevos.delete(x); n++; } return n; }
+  async function coge(p, n, k, tipo, crear) {
+    const c = recien(k); if (c) return c;
+    try { return await p[tipo](n); } catch (e) { if (!crear || !falta(e)) throw e; }
+    const h = await p[tipo](n, { create: true }); if (k !== null) nuevos.set(k, { h, t: Date.now() }); return h;
+  }
+  async function dirEn(d, ruta, crear) { let h = d, r = ''; for (const p of ruta.split('/').filter(Boolean)) { r += (r ? '/' : '') + p; h = await coge(h, p, rutaN(d, r), 'getDirectoryHandle', crear); } return h; }
+  async function archivo(d, ruta, crear) { return coge(await dirEn(d, dirOf(ruta), crear), ruta.split('/').pop(), rutaN(d, ruta), 'getFileHandle', crear); }
+  async function leeTxt(d, ruta) {
+    for (let v = 0; ; v++) try { return await (await (await archivo(d, ruta)).getFile()).text(); }
+    catch (e) { if (!falta(e)) throw e; if (v || !olvida(d, ruta.split('/')[0])) return null; } // lo recordado ya no está: se busca de verdad
+  }
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  // Reintenta: en Drive una escritura suelta falla de vez en cuando sin motivo y a la segunda entra.
+  async function escribe(d, ruta, data) {
+    for (let v = 0; ; v++) try {
+      const h = await archivo(d, ruta, true), w = await h.createWritable();
+      try { await w.write(data); await w.close(); } catch (e) { try { await w.abort(); } catch (x) { } throw e; }
+      return await h.getFile();
+    } catch (e) { if (v >= 2 || e.name === 'NotAllowedError' || e.name === 'QuotaExceededError') throw e; if (falta(e)) olvida(d, ruta.split('/')[0]); await espera(500 * (v + 1)); }
+  }
+  async function existe(d, ruta) { if (recien(rutaN(d, ruta))) return true; try { const p = await dirEn(d, dirOf(ruta)), n = ruta.split('/').pop(); try { await p.getDirectoryHandle(n); return true; } catch (e) { if (falta(e)) { await p.getFileHandle(n); } return true; } } catch (e) { if (falta(e)) return false; throw e; } }
+  async function quitaArchivo(d, ruta) { await (await dirEn(d, dirOf(ruta))).removeEntry(ruta.split('/').pop()); olvida(d, ruta); }
   async function moverArchivo(d, a, b) { if (await existe(d, b)) throw new Error(`ya existe ${b}`); await escribe(d, b, await (await archivo(d, a)).getFile()); await quitaArchivo(d, a); }
   // Copia el árbol entero y solo entonces borra el original: si algo falla a medias, no se pierde nada.
   async function moverDir(d, a, b) {
     if (await existe(d, b)) throw new Error(`ya existe ${b}`);
     const copia = async (o, r) => { const t = await dirEn(d, r, true); for await (const [n, h] of o.entries()) if (h.kind === 'directory') await copia(h, r + '/' + n); else await escribe(t, n, await h.getFile()); };
     await copia(await dirEn(d, a), b);
-    await (await dirEn(d, dirOf(a))).removeEntry(a.split('/').pop(), { recursive: true });
+    await (await dirEn(d, dirOf(a))).removeEntry(a.split('/').pop(), { recursive: true }); olvida(d, a);
   }
   async function aPapelera(d, ruta) { let r = 'papelera/' + ruta; if (await existe(d, r)) r = r.replace(/(\.[^./]*)?$/, x => ' ' + sello() + x); await moverArchivo(d, ruta, r); }
 
@@ -1424,13 +1451,14 @@ header.top h1{flex:1 1 auto}
     try {
       const h = await window.showDirectoryPicker({ mode: 'readwrite', id: 'homemanager', startIn: 'documents' });
       if (casa && !(await cierraCasa())) return;
-      root = h; await rememberRoot(h); await cargaRaiz();
+      nuevos.clear(); root = h; await rememberRoot(h); await cargaRaiz();
     } catch (e) { if (e.name !== 'AbortError') setStatus('No se pudo abrir la carpeta: ' + e.message, true); }
     finally { pickerBusy = false; }
   }
 
   // ¿Esta carpeta es una casa? Lo es si tiene dentro una nota con «tipo: casa».
   async function mira(h, raiz) {
+    if (!raiz) pref.set(h, h.name + '/');
     const md = []; let viejo = false;
     for await (const [n, x] of h.entries()) if (x.kind === 'file') { if (/\.md$/i.test(n)) md.push(x); else if (n === 'casa.json') viejo = true; }
     md.sort((a, b) => (base(b.name) === h.name) - (base(a.name) === h.name));
@@ -1441,7 +1469,7 @@ header.top h1{flex:1 1 auto}
   async function cargaRaiz(abre) {
     setStatus('Leyendo la carpeta…'); casa = null; limpiaUrls(); $('#tabs').hidden = $('#abar').hidden = true; $('#view').innerHTML = '';
     try {
-      const yo = await mira(root, true); casas = yo ? [yo] : [];
+      pref.set(root, ''); const yo = await mira(root, true); casas = yo ? [yo] : [];
       if (!yo || yo.viejo) { const l = []; for await (const [n, h] of root.entries()) if (h.kind === 'directory' && n[0] !== '.' && !NO_ENTRA.includes(n.toLowerCase())) l.push(h); casas = casas.concat((await enLotes(l, h => mira(h))).filter(Boolean).sort((a, b) => cmp(a.nombre, b.nombre))); }
       setStatus('');
       const n = abre || ls('hm.ultima.' + root.name), c = unica() && !casas[0].viejo ? casas[0] : casas.find(x => !x.viejo && !x.raiz && x.nombre === n);
@@ -1449,8 +1477,9 @@ header.top h1{flex:1 1 auto}
     } catch (e) { setStatus('No se pudo leer la carpeta: ' + e.message, true); renderCasas(); }
   }
   async function leeCasa(x) {
-    const t = await arbol(x.dir), firma = new Map();
-    const arch = await enLotes(t.md, async ([ruta, h]) => { const f = await h.getFile(); firma.set(ruta, firmaDe(f)); return { ruta, texto: await f.text() }; });
+    const hecha = x.hecha; x.hecha = null; // recién escrita: Drive aún no la enseña entera, así que se usa lo que se acaba de escribir
+    const t = hecha ? { otros: hecha.otros.map(r => [r]) } : await arbol(x.dir), firma = hecha ? hecha.firma : new Map();
+    const arch = hecha ? hecha.arch : await enLotes(t.md, async ([ruta, h]) => { const f = await h.getFile(); firma.set(ruta, firmaDe(f)); return { ruta, texto: await f.text() }; });
     const c = construye(x.nombre, arch); c.dir = x.dir; c.firma = firma;
     // si un nombre se repite manda el de adjuntos/
     t.otros.sort((a, b) => a[0].startsWith('adjuntos/') - b[0].startsWith('adjuntos/')).forEach(([r]) => { c.archivos.set(r.split('/').pop().toLowerCase(), r); c.archivos.set(r.toLowerCase(), r); });
@@ -1485,11 +1514,73 @@ header.top h1{flex:1 1 auto}
     finally { ocupado = false; }
   }
 
-  async function creaCasa(c) {
-    const d = await root.getDirectoryHandle(c.nombre, { create: true });
-    // la nota de la casa va la última: si algo falla antes, la carpeta a medias no cuenta como casa
-    const m = [...serializa(c)]; for (const [r, x] of [...m.slice(1), m[0]]) await escribe(d, r, x.t);
-    return d;
+  // Escribe una casa entera de una vez y la abre. archivos: [[ruta, texto | () => datos]], la nota de la casa la primera.
+  // Esa nota se escribe la última: una carpeta a medias no cuenta como casa y se puede retomar.
+  let creando = false;
+  async function creaCasa(nombre, archivos) {
+    if (creando) throw new Error('ya se está creando otra casa; espera a que termine');
+    creando = true; let bloqueo = null; const mal = [], total = archivos.length; let hechos = 0;
+    const pinta = () => { const p = $('#prog'); if (p) { p.value = hechos; $('#progt').textContent = `${hechos} de ${total} archivos`; } };
+    sheet(`<h2>Creando «${esc(nombre)}»…</h2><progress id="prog" max="${total}" value="0" style="width:100%;height:14px"></progress><p id="progt" class="hint" style="margin:0"></p><p class="hint" style="margin:0">En Google Drive puede tardar un par de minutos. No cierres la app hasta que termine.</p>`, true); pinta();
+    $('#scrim').onclick = null;
+    try { bloqueo = await navigator.wakeLock.request('screen'); } catch (e) { }
+    try {
+      const d = await dirEn(root, nombre, true); pref.set(d, nombre + '/');
+      for (const r of [...new Set(archivos.map(a => dirOf(a[0])))].sort()) await dirEn(d, r, true);
+      const h = { arch: [], otros: [], firma: new Map() };
+      const uno = async ([r, x]) => {
+        try {
+          const data = typeof x === 'string' ? x : await x(), f = await escribe(d, r, data);
+          if (/\.md$/i.test(r)) { if (!NO_ENTRA.includes(r.split('/')[0].toLowerCase())) { h.arch.push({ ruta: r, texto: typeof data === 'string' ? data : new TextDecoder().decode(data) }); h.firma.set(r, firmaDe(f)); } } else h.otros.push(r);
+        } catch (e) { if (/\.(md|jsonl)$/i.test(r)) throw new Error(`${r}: ${e.message}`); mal.push(base(r)); }
+        hechos++; pinta();
+      };
+      const [nota1, ...resto] = archivos, cola = resto.slice(); let fallo = null;
+      await Promise.all([0, 1, 2].map(async () => { while (cola.length && !fallo) try { await uno(cola.shift()); } catch (e) { fallo = e; } }));
+      if (fallo) throw fallo;
+      await uno(nota1);
+      const x = { nombre, dir: d, hecha: h }; casas = casas.filter(c => c.raiz || c.nombre !== nombre).concat(x);
+      quita(); if (!(await abreCasa(x))) throw new Error('escrita, pero no se pudo abrir');
+      return mal;
+    } catch (e) { quita(); throw e; }
+    finally { creando = false; try { bloqueo && await bloqueo.release(); } catch (e) { } }
+  }
+  const deModelo = c => [...serializa(c)].map(([r, x]) => [r, x.t]);
+  // Un nombre libre en la raíz, o la carpeta que dejó a medias un intento anterior de escribir exactamente lo mismo.
+  async function destino(nombre, archivos) {
+    const mios = new Set(archivos.map(a => a[0]));
+    for (let i = 1; ; i++) {
+      const n = i > 1 ? `${nombre} ${i}` : nombre; if (!(await existe(root, n))) return n;
+      try { const h = await root.getDirectoryHandle(n); if (await mira(h)) continue; const t = await arbol(h); if ([...t.md, ...t.otros].every(([r]) => mios.has(r) || /\.crswap$/.test(r))) return n; } catch (e) { }
+    }
+  }
+  const avisoMal = mal => mal.length ? ` No se pudieron copiar ${mal.length} imágenes: ${mal.slice(0, 3).join(', ')}.` : '';
+
+  /* ---------- importar una casa en .zip ---------- */
+  async function leeZip(file) {
+    const b = new Uint8Array(await file.arrayBuffer()), v = new DataView(b.buffer), no = () => new Error('no es un .zip válido');
+    let p = b.length - 22; while (p >= 0 && v.getUint32(p, true) !== 0x06054b50) p--; if (p < 0) throw no();
+    const n = v.getUint16(p + 10, true); let q = v.getUint32(p + 16, true); const out = [];
+    for (let i = 0; i < n; i++) {
+      if (q + 46 > b.length || v.getUint32(q, true) !== 0x02014b50) throw no();
+      const met = v.getUint16(q + 10, true), tam = v.getUint32(q + 20, true), ln = v.getUint16(q + 28, true), lo = v.getUint32(q + 42, true);
+      const ruta = new TextDecoder().decode(b.subarray(q + 46, q + 46 + ln)).replace(/\\/g, '/').normalize('NFC'); q += 46 + ln + v.getUint16(q + 30, true) + v.getUint16(q + 32, true);
+      const pz = ruta.split('/'); if (ruta.endsWith('/') || pz.some(x => !x || x[0] === '.' || x === '__MACOSX')) continue;
+      if (met !== 0 && met !== 8) throw new Error('el .zip usa una compresión que no conozco');
+      const ini = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), crudo = b.subarray(ini, ini + tam);
+      out.push([ruta, async () => met ? new Uint8Array(await new Response(new Blob([crudo]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : crudo]);
+    }
+    return out;
+  }
+  async function importaZip(file) {
+    try {
+      setStatus('Leyendo el .zip…'); let l = await leeZip(file), nombre = limpia(file.name.replace(/\.zip$/i, ''));
+      const tops = new Set(l.map(([r]) => r.split('/')[0])); if (tops.size === 1 && l.every(([r]) => r.includes('/'))) { nombre = limpia([...tops][0]); l = l.map(([r, x]) => [r.slice(r.indexOf('/') + 1), x]); }
+      let nota1 = null; for (const a of l) if (!nota1 && /^[^/]+\.md$/i.test(a[0]) && norm(prop(parte(new TextDecoder().decode(await a[1]())).fm, 'tipo')) === 'casa') nota1 = a;
+      if (!nota1) throw new Error('dentro no hay ninguna casa (falta la nota con «tipo: casa»)');
+      l = [nota1, ...l.filter(a => a !== nota1)]; const n = await destino(nombre || 'Mi casa', l); setStatus('');
+      const mal = await creaCasa(n, l); setStatus(`Importada en la carpeta «${n}».` + avisoMal(mal), !!mal.length, !mal.length);
+    } catch (e) { setStatus('No se pudo importar: ' + e.message + '.', true); }
   }
 
   /* ---------- convertir el casa.json antiguo ---------- */
@@ -1519,13 +1610,23 @@ header.top h1{flex:1 1 auto}
   }
   async function convierte(x) {
     try {
-      setStatus('Convirtiendo casa.json…'); const j = JSON.parse(await leeTxt(x.dir, 'casa.json'));
-      let n = limpia((j.casa || {}).nombre) || 'Mi casa', i = 2; const b = n; while (await existe(root, n)) n = b + ' ' + i++;
-      const { c, copias } = deJson(j, n), d = await root.getDirectoryHandle(n, { create: true }), mal = [];
-      for (const [a, z] of copias) try { await escribe(d, z, await (await archivo(x.dir, a)).getFile()); } catch (e) { mal.push(a); }
-      await creaCasa(c); await cargaRaiz(n);
-      setStatus(`Convertida en la carpeta «${n}». El casa.json original no se ha tocado.` + (mal.length ? ` No se pudieron copiar ${mal.length} imágenes: ${mal.slice(0, 3).join(', ')}.` : ''), !!mal.length, !mal.length);
-    } catch (e) { setStatus('No se pudo convertir casa.json: ' + e.message, true); }
+      setStatus('Leyendo casa.json…'); const j = JSON.parse(await leeTxt(x.dir, 'casa.json')); setStatus('');
+      if (!j || typeof j !== 'object') throw new Error('el archivo está vacío');
+      const E = j.electrico || {}, f = j.actualizado && new Date(j.actualizado), num = l => (l || []).length;
+      sheet(`<h2>Convertir casa.json</h2><p style="margin:0">${f && !isNaN(f) ? `Última edición: <b>${esc(f.toLocaleDateString('es-ES', { dateStyle: 'long' }))}</b>. ` : ''}Tiene ${num(j.plantas)} plantas, ${num(E.puntos)} puntos, ${num(E.cajas)} registros, ${num(E.conductores)} conductores y ${num(j.elementos)} elementos.</p>
+        <p class="hint" style="margin:0">Se crea una casa nueva en notas Markdown. El casa.json original no se toca.</p>
+        <div class="actions"><div></div><div><button class="btn" id="cancel">Cancelar</button><button class="btn primary" id="save">Convertir</button></div></div>`, true);
+      $('#save').onclick = async () => {
+        $('#save').disabled = true;
+        try {
+          const n0 = limpia((j.casa || {}).nombre) || 'Mi casa'; let { c, copias } = deJson(j, n0);
+          const todo = () => { const m = deModelo(c); return [m[0], ...m.slice(1), ...[...copias].map(([a, z]) => [z, async () => { for (let v = 0; ; v++) try { return await (await (await archivo(x.dir, a)).getFile()).arrayBuffer(); } catch (e) { if (v >= 2) throw e; await espera(500); } }])]; };
+          const n = await destino(n0, todo()); if (n !== n0) { ({ c, copias } = deJson(j, n)); }
+          const mal = await creaCasa(n, todo());
+          setStatus(`Convertida en la carpeta «${n}». El casa.json original no se ha tocado.` + avisoMal(mal), !!mal.length, !mal.length);
+        } catch (e) { quita(); setStatus('No se pudo convertir casa.json: ' + e.message + '. Si lo repites, sigue donde se quedó.', true); }
+      };
+    } catch (e) { setStatus('No se pudo leer casa.json: ' + e.message, true); }
   }
 
   /* ---------- guardado ---------- */
@@ -1558,8 +1659,7 @@ header.top h1{flex:1 1 auto}
       }
       for (const [ruta, x] of nuevo) { const b = c.disco.get(ruta); if (b && x.rec) b.dueño = x.rec; }
       if (c.pend && c.pend.length) {
-        const l = c.pend.slice(); try { const f = await (await archivo(c.dir, mesLog(hoy()), true)), z = (await f.getFile()).size, w = await f.createWritable({ keepExistingData: true }); await w.write({ type: 'write', position: z, data: l.map(h => JSON.stringify(h) + '\n').join('') }); await w.close(); } catch (e) { console.warn('cambios', e); }
-        c.pend.splice(0, l.length);
+        const l = c.pend.slice(); try { const f = await (await archivo(c.dir, mesLog(hoy()), true)), z = (await f.getFile()).size, w = await f.createWritable({ keepExistingData: true }); await w.write({ type: 'write', position: z, data: l.map(h => JSON.stringify(h) + '\n').join('') }); await w.close(); c.pend.splice(0, l.length); } catch (e) { console.warn('cambios', e); } // si falla, va con el siguiente guardado
       }
       setSync(`Guardado ${horaTxt()} · ${root.name}`);
     } catch (e) {
@@ -1574,7 +1674,7 @@ header.top h1{flex:1 1 auto}
   }
   // Guarda ya todo lo pendiente; falla si no se puede.
   async function vuelca() { for (let i = 0; i < 60 && (dirty || saving); i++) { if (saving) await new Promise(r => setTimeout(r, 100)); else { const ant = dirty; clearTimeout(saveTimer); await flush(); if (ant && dirty && $('#sync').classList.contains('err')) throw new Error('hay cambios sin guardar'); } } if (dirty || saving) throw new Error('hay cambios sin guardar'); }
-  window.addEventListener('beforeunload', ev => { if (dirty || saving) { flush(); ev.preventDefault(); ev.returnValue = ''; } });
+  window.addEventListener('beforeunload', ev => { if (dirty || saving || creando) { flush(); ev.preventDefault(); ev.returnValue = ''; } });
 
   // Si otro dispositivo o programa ha cambiado las notas (carpeta sincronizada, MindMap…), se releen al volver a la app.
   let ultimoVistazo = 0;
@@ -1582,7 +1682,8 @@ header.top h1{flex:1 1 auto}
   async function compruebaExterno() {
     if (!quieto() || Date.now() - ultimoVistazo < 5000) return; ultimoVistazo = Date.now(); const c = casa;
     try {
-      const { md } = await arbol(c.dir); let cambia = md.length !== c.firma.size;
+      const { md } = await arbol(c.dir); const hay = new Set(md.map(a => a[0])), k = r => rutaN(c.dir, r);
+      let cambia = md.some(a => !c.firma.has(a[0])) || [...c.firma.keys()].some(r => !hay.has(r) && !recien(k(r)));
       if (!cambia) await enLotes(md, async ([r, h]) => { const f = await h.getFile(), s = firmaDe(f); if (c.firma.get(r) === s) return; const b = c.disco.get(r); if (b && (await f.text()) === b.base) c.firma.set(r, s); else cambia = true; });
       if (cambia && casa === c && quieto()) await abreCasa({ nombre: c.nombre, dir: c.dir }, 'La carpeta había cambiado: datos releídos.');
     } catch (e) { }

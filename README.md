@@ -63,6 +63,8 @@ Carpeta elegida/
 Son notas Markdown con enlaces `[[…]]`: se pueden abrir y editar con MindMap u Obsidian. El formato está en
 [`FORMATO-casa.md`](FORMATO-casa.md). Si la carpeta cambia desde otro dispositivo, la app la relee al volver a ella.
 
+**Importar casa (.zip)** copia en la carpeta elegida una casa comprimida, cómodo desde el móvil.
+
 Una carpeta con el `casa.json` de la versión anterior aparece en la lista de casas y se convierte al pulsarla, sin
 tocar el original.
 

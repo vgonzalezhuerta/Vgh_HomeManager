@@ -40,7 +40,10 @@ se conserva** (`_fm`, `_r`, `_x`).
 - **Guardado** — `save()` (debounce) → `flush()`: escribe solo las notas que cambian, detecta conflictos contra
   `casa.disco` y manda lo borrado a `papelera/`. `compruebaExterno()` relee si cambió fuera. `conDisco()` para lo que
   mueve carpetas.
-- **Conversión** — `deJson`/`convierte`: del `casa.json` antiguo a notas.
+- **Alta de una casa entera** — `creaCasa(nombre, archivos)`: con progreso, reintentos y la nota de la casa al final (a
+  medias no cuenta como casa y `destino()` la retoma). La usan «+ Casa», `importaZip` y `convierte` (`casa.json` antiguo).
+- **Drive en Android es lento y tarda en enseñar lo recién creado**: volver a buscarlo dice que no existe y lo duplica.
+  Acceder siempre con `dirEn`/`archivo`/`escribe`, que recuerdan lo creado (`nuevos`); nunca crear a mano.
 - **Atrás de Android** — `marca()` y el `popstate`: cierra hoja, vuelve a la primera pestaña, luego a la lista de casas.
 
 ## Al terminar cualquier cambio
