@@ -1,43 +1,51 @@
-# Infraestructura de casa — contexto del proyecto
+# Infraestructura de casas — contexto del proyecto
 
-App de una sola página para las instalaciones de una casa sobre sus planos: cuadro eléctrico (copiado del
-artefacto «Cuadro eléctrico de casa», que es la referencia de cómo debe comportarse esa parte) más
-calefacción, agua, desagües, gas, red, clima y seguridad, con mantenimiento. Sin backend, sin build.
+App de una sola página para las instalaciones de una o varias casas sobre sus planos: electricidad (cuadro, puntos,
+registros y conductores, copiado del artefacto «Cuadro eléctrico de casa», que es la referencia de cómo debe
+comportarse esa parte) más calefacción, agua, desagües, gas, red, clima y seguridad, con mantenimiento. Sin backend,
+sin build. Los datos son notas Markdown con la misma filosofía que la app hermana MindMap.
 
 ## Restricciones que NO se pueden romper
 
 1. **Se usa desde Chrome en Android** sobre una carpeta de Google Drive, y desde escritorio.
 2. **Todo el HTML, CSS y JS va en `index.html`**. Sin bundler, sin npm, sin frameworks, sin dependencias externas.
 3. **Debe funcionar sin conexión** (`sw.js`, red primero y caché de respaldo).
-4. **Los datos nunca se guardan en el repositorio** (es público). `.gitignore` bloquea `casa.json`, `planos/`,
-   `fotos/`, `copias/` y `*.jpg`.
+4. **Los datos nunca se guardan en el repositorio** (es público) ni viajan con la app: solo se cargan de la carpeta
+   elegida. `.gitignore` bloquea las carpetas de datos, `*.jpg` y `*.zip`.
 5. **La carpeta se abre con File System Access API** (`showDirectoryPicker`); el handle se recuerda en IndexedDB.
    No sustituir por almacenamiento del navegador.
 6. **Español en toda la interfaz**, incluidos los errores.
 
 ## Datos
 
-Todo en `casa.json` (formato en `FORMATO-casa.md`; si cambia, actualizarlo en el mismo commit). Planos en
-`planos/`, fotos en `fotos/`, copias automáticas en `copias/`.
+Carpeta elegida → una subcarpeta por casa → una por instalación → notas `.md`. Formato en `FORMATO-casa.md`; si
+cambia, actualizarlo en el mismo commit. La identidad es el nombre del archivo. **Lo que la app no entiende de una nota
+se conserva** (`_fm`, `_r`, `_x`).
 
 ## Arquitectura de `index.html`
 
-- **Catálogo** — `SISTEMAS` (sistemas, tipos con su icono, tipos de conexión). Añadir un sistema o tipo es solo
-  tocar aquí.
-- **Cuadro eléctrico** — `renderCuadro`, `renderPend`, `openCirc`, `openPunto`, `openBox`, `openCaja`,
-  `openCond`, `condHTML`. Son el código del artefacto con `db.collection()` cambiado por arrays locales.
-- **Plano** — `renderPlan`: una planta (`planta`), capas en `capas` (Set: `puntos`, `registros` y claves de
-  sistema). `placing` es el modo «toca el plano»: `{kind:'punto'|'caja'|'el', new?, id?}`.
-- **Elementos** — `openEl`, `openTramo`, `openNota`; revisiones con `proxima()` y `aviso()`.
-- **Vistas** — `renderSistemas`, `renderMant`, `renderAjustes`. `go(vista, {planta, filt, sel})` navega.
-- **Edición** — `sheet()`, `write(colección, id, datos, después)`, `wireDel()`. `coll()` resuelve la colección.
-- **Carpeta** — `pickRoot`, `cargaCasa`, `leeArchivo`, `escribe`, `rememberRoot`/`recallRoot`.
-- **Guardado** — `save()` (debounce) → `flush()`; `copia()` una vez por sesión; `compruebaExterno()` relee si
-  otro dispositivo cambió el archivo.
-- **Atrás de Android** — `marca()` y el `popstate`: cierra hoja, luego vuelve a Cuadro, luego sale.
+- **Catálogo** — `SISTEMAS` (clases de instalación, tipos con su icono, tipos de conexión). Añadir una clase o tipo es
+  solo tocar aquí.
+- **Markdown** — `parte`/`secciones`/`leeTabla` leen; `nota`/`tabla`/`frente` escriben. `construye(nombre, archivos)`
+  hace el modelo `casa` y `serializa(casa)` lo devuelve como Map ruta → texto. Tienen que ser inversas.
+- **Nombres** — `malNombre` (validación, sin repetidos en la casa), `libre` (busca uno que no exista).
+- **Casas** — `cargaRaiz`, `renderCasas`, `abreCasa`, `cierraCasa`, `creaCasa`; `unica()` = la raíz es una casa.
+- **Cuadro eléctrico** — `renderCuadro`, `renderPend`, `renderAbierto`, `openCirc`, `openPunto`, `openBox`,
+  `openCaja`, `openCond`, `openLink`.
+- **Plano** — `renderPlan`: una planta (`planta`), capas apagadas en `ocultas` (`puntos`, `registros`,
+  `i:<instalación>`). `placing` es el modo «toca el plano»; `coloca()` lo inicia.
+- **Instalaciones y elementos** — `renderSistemas`, `openInst`, `openEl`, `openTramo`, `openNota`; `proxima()`, `aviso()`.
+- **Edición** — `sheet()`; todo cambio pasa por `write(colección, id, datos, después)` o `borra()`, que arrastran los
+  enlaces y apuntan el cambio (`anota`, `deshaz`, pestaña «Cambios»).
+- **Guardado** — `save()` (debounce) → `flush()`: escribe solo las notas que cambian, detecta conflictos contra
+  `casa.disco` y manda lo borrado a `papelera/`. `compruebaExterno()` relee si cambió fuera. `conDisco()` para lo que
+  mueve carpetas.
+- **Conversión** — `deJson`/`convierte`: del `casa.json` antiguo a notas.
+- **Atrás de Android** — `marca()` y el `popstate`: cierra hoja, vuelve a la primera pestaña, luego a la lista de casas.
 
 ## Al terminar cualquier cambio
 
 1. Sube `VERSION` en `sw.js` (`casa-vN` → `vN+1`): es lo que enseña la insignia de la cabecera.
-2. Comprueba que el JS sigue siendo válido y que un `casa.json` existente se sigue abriendo (`normaliza()`).
+2. Comprueba que el JS sigue siendo válido y que una carpeta existente se sigue abriendo: abrir y mirar no debe escribir
+   nada, y `construye` ∘ `serializa` no debe perder datos.
 3. Escapa con `esc()` todo texto que entre en plantillas. Errores visibles con `setStatus(msg, true)`.

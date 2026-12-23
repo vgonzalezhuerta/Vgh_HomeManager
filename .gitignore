@@ -2,8 +2,14 @@
 casa.json
 casa-*.json
 planos/
+adjuntos/
+Plantas/
+Registros/
+papelera/
 fotos/
 copias/
 *.jpg
 *.jpeg
+*.zip
+*.jsonl
 .DS_Store

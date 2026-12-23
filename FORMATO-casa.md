@@ -1,67 +1,100 @@
-# Formato de `casa.json`
+# Formato de los datos
 
-Un único JSON en la raíz de la carpeta elegida. La app lo reescribe entero en cada guardado (con 400 ms de
-espera para agrupar cambios). Las coordenadas `x`/`y` son proporciones de 0 a 1 sobre la imagen del plano
-(0,0 arriba a la izquierda); `null` significa «sin ubicar en el plano».
+Los datos son una carpeta normal con notas Markdown, planos y fotos. La app solo lee y escribe en la carpeta que se
+elige; nada viaja con ella. Las notas llevan propiedades YAML arriba y enlaces `[[…]]`, así que se pueden abrir y
+editar también con MindMap u Obsidian.
 
-```jsonc
-{
-  "schemaVersion": 1,
-  "actualizado": "2026-11-08T06:00:00.000Z",        // lo escribe la app
-  "casa": { "nombre": "Mi casa", "notas": "" },
-  "plantas": [                                      // en el orden de los botones del plano
-    { "id": "sotano", "nombre": "Sótano", "plano": "planos/sotano.jpg", "nota": "texto bajo el plano" }
-  ],
-  "electrico": {
-    "circuitos": [                                  // posiciones del cuadro
-      { "id": "c15-16", "pos": "15-16", "tipo": "Automático|Diferencial|IGA|Libre",
-        "desc": "Qué alimenta", "notas": "", "dudoso": false, "orden": 15 }
-    ],
-    "puntos": [                                     // puntos de luz / enchufes en el plano
-      { "id": "b07", "planta": "planta-baja", "x": 0.256, "y": 0.283,
-        "circuito": "21-22", "estancia": "Salón-comedor", "notas": "" }
-    ],
-    "cajas": [                                      // registros (cajas de empalme)
-      { "id": "k-BO-C1", "codigo": "BO-C1", "planta": "sotano", "x": 0.684, "y": 0.889,
-        "ubicacion": "", "aviso": "p. ej. sin tierra", "notas": "", "fotos": ["fotos/registro-xxx.jpg"] }
-    ],
-    "conductores": [                                // lo que hay dentro de cada registro
-      { "id": "n002", "caja": "CLP", "orden": 2, "funcion": "Adónde va", "recorrido": "CLP-B2 → CLP-C1-T2",
-        "estado": "conocido|dudoso|desconocido", "tipo": "Potencia|Luz|Enchufes|TV|Teléfono|Telefonillo|Mixto|Tubo vacío",
-        "enlace": "CLP-C1", "circuito": "19-20", "notas": "" }
-    ]
-  },
-  "elementos": [                                    // equipos de cualquier sistema
-    { "id": "…", "sistema": "calefaccion", "tipo": "Caldera", "nombre": "Caldera gasoil",
-      "planta": "sotano", "x": 0.3, "y": 0.25, "estancia": "Sala de calderas",
-      "estado": "ok|revisar|averia", "marca": "", "instalado": "2019-05-01",
-      "revisionMeses": 12, "ultimaRevision": "2026-11-08", "notas": "", "fotos": [] }
-  ],
-  "tramos": [                                       // conexiones entre elementos (líneas en el plano)
-    { "id": "…", "sistema": "calefaccion", "desde": "<id elemento>", "hasta": "<id elemento>",
-      "tipo": "Ida", "notas": "" }
-  ],
-  "historial": [                                    // mantenimiento e intervenciones
-    { "id": "…", "fecha": "2026-11-08", "sistema": "calefaccion|…|cuadro|general",
-      "elemento": "<id elemento o vacío>", "texto": "Revisión anual", "quien": "", "coste": "120",
-      "revision": true }
-  ]
-}
+## Estructura
+
+```
+Casas/                          ← la carpeta que se elige en la app
+├─ Mi casa/                     ← una casa o instalación (puede haber varias)
+│  ├─ Mi casa.md                tipo: casa
+│  ├─ Mantenimiento.md          tipo: mantenimiento
+│  ├─ Plantas/
+│  │  └─ Sótano.md              tipo: planta
+│  ├─ Electricidad/             ← una instalación (puede haber varias, también de la misma clase)
+│  │  ├─ Electricidad.md        tipo: instalacion
+│  │  ├─ Cuadro.md              tipo: cuadro
+│  │  ├─ Puntos.md              tipo: puntos
+│  │  └─ Registros/
+│  │     └─ HS-C4.md            tipo: registro
+│  ├─ Calefacción/
+│  │  ├─ Calefacción.md         tipo: instalacion
+│  │  └─ Caldera.md             tipo: elemento
+│  ├─ adjuntos/                 planos y fotos
+│  ├─ copias/                   historial de cambios y versiones en conflicto (se puede borrar)
+│  └─ papelera/                 lo borrado desde la app
+└─ Playa/ …
 ```
 
-## Sistemas y tipos
+También se puede elegir directamente la carpeta de una casa: la app la abre como única.
 
-Las claves de `sistema` y sus tipos están en `SISTEMAS` al principio del `<script>` de `index.html`:
-`electrico` (equipos que no son del cuadro: inversor, cargador, toma de tierra…), `calefaccion`, `agua`,
-`saneamiento`, `gas`, `datos`, `clima`, `seguridad` y `otros`. El tipo de conexión (`tramos[].tipo`) sale de la
-lista `tramos` de cada sistema; su posición en la lista decide el trazo (continuo, discontinuo, punteado).
+- Lo que decide qué es cada nota es su propiedad `tipo`, no la carpeta en la que está. La excepción es la
+  instalación: un cuadro, unos puntos, un registro o un elemento pertenecen a la instalación en cuya carpeta (o
+  subcarpeta) están.
+- **El nombre del archivo es el nombre de la cosa** y no se repite dentro de una casa. Desde la app, renombrar arrastra
+  todos los enlaces.
+- No se leen `papelera/`, `archived/`, `copias/` ni lo que empieza por punto.
 
-## Reglas
+## Qué hay en cada nota
 
-- `planta` siempre es el `id` de una planta, no su nombre.
-- Los `circuito` de puntos y conductores apuntan a `circuitos[].pos`; `caja` y `enlace` apuntan a `cajas[].codigo`.
-  Al renombrar una posición o un código en la app, se actualizan las referencias.
-- Borrar un elemento borra sus `tramos`. Borrar una planta deja sus marcas sin planta (no se pierden).
-- Las rutas de `plano` y `fotos` son relativas a la carpeta raíz.
-- Si se cambia el formato, actualizar este documento en el mismo commit y subir `schemaVersion` si deja de
-  ser compatible.
+El texto libre de cualquier nota son sus **notas**. Las secciones `## …` que siguen las maneja la app.
+
+| tipo | Propiedades | Sección |
+| --- | --- | --- |
+| `casa` | — | — |
+| `planta` | `orden` | `## Plano`: `![[plano.jpg]]` |
+| `instalacion` | `clase`: Electricidad, Calefacción, Agua, Desagües, Gas, Red y TV, Clima, Seguridad u Otra | — |
+| `cuadro` | — | `## Posiciones`: Posición, Tipo, Qué alimenta, Por verificar, Notas |
+| `puntos` | — | `## Puntos`: Planta, Estancia, Tipo (Luz, Enchufe, Interruptor, Otro), Circuito, X, Y, Notas |
+| `registro` | `planta`, `x`, `y`, `ubicacion`, `aviso` | `## Conductores`: Qué es, Recorrido, Estado (conocido, dudoso, desconocido), Tipo, Conecta con, Circuito, Notas · `## Fotos` |
+| `elemento` | `aparato`, `planta`, `x`, `y`, `estancia`, `estado` (ok, revisar, averia), `marca`, `instalado`, `revision_meses`, `ultima_revision` | `## Conexiones`: Hasta, Tipo, Notas · `## Fotos` |
+| `mantenimiento` | — | `## Intervenciones`: Fecha, Instalación, Elemento, Qué se hizo, Quién, Coste, Revisión |
+
+- `x` e `y` van de 0 a 1 sobre la imagen del plano, desde la esquina superior izquierda. Vacías = sin ubicar.
+- Las fechas son `AAAA-MM-DD`.
+- En las tablas, `|` se escribe `\|` y el salto de línea `<br>`.
+- Las fotos son `![[archivo.jpg]] pie de foto`, una por línea.
+- Un conductor se apunta en el registro donde está; «Conecta con» es el registro del otro extremo.
+
+## Ejemplo de registro
+
+```markdown
+---
+tipo: registro
+planta: "[[Sótano]]"
+x: 0.412
+y: 0.653
+ubicacion: Encima de la puerta
+aviso: sin tierra
+---
+
+Se abre con destornillador plano. Ver también [[R-2]].
+
+## Conductores
+
+| Qué es | Recorrido | Estado | Tipo | Conecta con | Circuito | Notas |
+| --- | --- | --- | --- | --- | --- | --- |
+| Luces del garaje | R-1-L2 → R-2-T1 | conocido | Luz | [[R-2]] | 35-36 |  |
+
+## Fotos
+
+![[R-1 abierta.jpg]] Caja abierta
+```
+
+## Lo que se garantiza
+
+- Propiedades, columnas, secciones y texto que la app no conoce se conservan al guardar.
+- Solo se escriben las notas que cambian. Si una cambió fuera mientras se editaba, manda la de la carpeta y la versión
+  de la app queda en `copias/conflicto <fecha> <nombre>.md`.
+- `copias/cambios-AAAA-MM.jsonl` tiene una línea por cambio (`ts`, `col`, `accion`, `etiqueta`, `antes`, `despues`), y
+  es lo que permite deshacer desde «Cambios».
+
+## `casa.json` (formato anterior)
+
+La primera versión guardaba todo en un `casa.json` con `planos/` y `fotos/`. Si la carpeta elegida, o una subcarpeta,
+tiene ese archivo, la app ofrece convertirlo: crea una casa nueva con este formato y deja el original como estaba.
+Claves: `casa.nombre`, `plantas[]` (`id`, `nombre`, `plano`, `nota`), `electrico` (`circuitos`, `puntos`, `cajas`,
+`conductores`, los mismos campos que el artefacto), `elementos[]`, `tramos[]`, `historial[]`. Las fotos son rutas o
+`{archivo, nota}`.

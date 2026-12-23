@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Infraestructura de casa</title>
+<title>Infraestructura de casas</title>
 <meta name="theme-color" content="#1b2230">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-fuente.svg" type="image/svg+xml">
@@ -180,6 +181,7 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
 .card h2{margin:0;font-size:1.05rem}
 .floor{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.floor .t{min-width:0;overflow-wrap:anywhere}
 .floor img,.floor .ph{width:64px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);background:var(--bg);filter:var(--plan-filter)}
 .floor .bt{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 /* Editor */
@@ -198,15 +200,68 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:4px}
 .actions div{display:flex;gap:8px;flex-wrap:wrap}
 .confirm{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:.88rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.fotos{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.foto{position:relative;width:72px;height:72px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--bg);padding:0;cursor:pointer}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.fotos figure{margin:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.fotos figcaption{font-size:.8rem;color:var(--muted)}
+.fotos figure input{padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--fg);font:inherit;font-size:.8rem;width:100%;min-width:0}
+.foto{position:relative;width:100%;aspect-ratio:4/3;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--bg);padding:0;cursor:pointer;display:block}
 .foto img{width:100%;height:100%;object-fit:cover;display:block}
-.foto .rm{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font:600 .75rem var(--display);cursor:pointer;display:grid;place-items:center;padding:0}
-.addfoto{width:72px;height:72px;border:1px dashed var(--muted);border-radius:6px;display:grid;place-items:center;color:var(--muted);cursor:pointer;font-size:.8rem;text-align:center}
-.addfoto input{display:none}
+.foto.no::after{content:"No se encuentra";position:absolute;inset:0;display:grid;place-items:center;color:var(--warn);font-size:.8rem}
+.foto .rm{position:absolute;top:4px;right:4px;min-width:28px;height:28px;border-radius:14px;border:0;background:rgba(0,0,0,.65);color:#fff;font:600 .8rem var(--display);cursor:pointer;padding:0 8px}
+.foto .rm.sure{background:var(--unk)}
+.addfoto{aspect-ratio:4/3;border:1px dashed var(--muted);border-radius:6px;display:grid;place-items:center;color:var(--muted);cursor:pointer;font-weight:600;text-align:center;position:relative;overflow:hidden}
+.addfoto input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.addfoto:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .lb{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:16px}
 .lb img{max-width:100%;max-height:100%;object-fit:contain}
 .lb button{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:16px}
+/* Registro abierto */
+.abar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--accent-soft);color:var(--ink-accent);border:1px solid var(--accent);border-radius:6px;padding:6px 10px;margin-bottom:10px;font-size:.92rem}
+.openhead{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;padding:12px 14px;margin-bottom:12px}
+.openhead h2{margin:0 0 4px;font-size:1.2rem}
+.openhead h2.code{font:700 2rem var(--mono);letter-spacing:-.01em;margin:2px 0}
+.ohrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.ohbtns{display:flex;gap:6px;flex-wrap:wrap}
+.bigbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.btn.big{min-height:48px;font-size:1rem;padding:10px 16px;flex:1 1 220px;display:inline-flex;align-items:center;justify-content:center}
+.sheet .btn.big{flex:1 1 100%}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.kgrid.tight{margin-top:6px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.kbox{position:relative;appearance:none;text-align:left;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:48px;cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit}
+.kbox b{font:600 .95rem var(--mono)}
+.kbox small{color:var(--muted);font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kbox:hover{border-color:var(--accent)}
+.kbox.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.kbox.has-unk{border-color:var(--unk)}
+.kbox .bdg{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;border-radius:9px;background:var(--unk);color:#fff;font:600 .62rem var(--mono);display:grid;place-items:center;padding:0 4px}
+.lnk header b{font:600 1rem var(--mono)}
+.dir{font:600 .7rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-accent)}
+.frow{display:flex;gap:8px;align-items:center}.frow .cond{flex:1}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.kchip{appearance:none;display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:5px 9px;font:600 .9rem var(--mono);cursor:pointer}
+.kchip small{font:400 .72rem var(--display);color:var(--muted)}
+.kchip.here{border-color:var(--accent);background:var(--accent-soft)}
+.arr{color:var(--muted)}
+.seg.num{min-width:40px;text-align:center}
+.sheet .seg{min-height:40px}
+.rb.ab{border-color:var(--accent);background:var(--accent);color:#1b1300;z-index:4;outline:3px solid var(--accent);outline-offset:2px}
+.rb.abl{border-color:var(--accent);color:var(--ink-accent)}
+.kbox[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+.kbox.add{border-style:dashed;color:var(--ink-accent)}
+.kgrid.big{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.kgrid.big .kbox{padding:16px;min-height:76px}
+.kgrid.big .kbox b{font:700 1.1rem var(--display)}
+.mk.t-enchufe{border-radius:6px}
+.mk.t-interruptor{border-radius:50% 50% 50% 3px}
+.openhead .aviso{margin-top:8px}
+.md{font-size:.92rem;overflow-wrap:anywhere}
+.md p{margin:0 0 6px}.md ul{margin:0 0 6px;padding-left:20px}
+.md .linkto{font-size:.88rem}
+textarea.alta{min-height:130px!important}
+.inp{flex:1}
+.sheet.q{animation:none!important}
+header.top h1{flex:1 1 auto}
+#casas{align-self:center}
 @media (max-width:480px){.row{grid-template-columns:62px 1fr}.meta{grid-column:2;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap}.where{grid-column:1/3}.grid2{grid-template-columns:1fr}.log{grid-template-columns:auto 1fr}.log .c{grid-column:2}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 @media (prefers-reduced-motion:reduce){.mk{transition:none}}
@@ -215,11 +270,13 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
 <body>
 <div class="wrap">
   <header class="top">
-    <h1 id="titulo">Infraestructura de casa</h1>
+    <button class="btn small" id="casas" hidden>‹ Casas</button>
+    <h1 id="titulo">Infraestructura de casas</h1>
     <span class="sub"><span id="sync">Sin carpeta</span><button class="ver" id="ver" hidden></button></span>
   </header>
   <nav class="tabs" role="tablist" id="tabs" hidden></nav>
-  <div id="status" class="status" hidden></div>
+  <div id="abar" class="abar" hidden></div>
+  <div id="status" class="status" role="status" hidden></div>
   <main id="view"></main>
 </div>
 <div id="editor" hidden></div>
@@ -227,18 +284,17 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
 <script>
 'use strict';
 (function () {
-  /* ---------- catálogo de sistemas ---------- */
-  // Electricidad tiene además su propio modelo (cuadro, puntos, registros, conductores); estos "equipos"
-  // son lo que no encaja ahí: un inversor, un cargador, una toma de tierra…
+  /* ---------- catálogo de clases de instalación ---------- */
+  // `corto` es lo que se escribe en la propiedad `clase` de la nota de cada instalación: no cambiarlo sin migrar.
   const SISTEMAS = {
-    electrico: { nombre: 'Electricidad (equipos)', corto: 'Electricidad', color: 'var(--s-ele)', icono: '⚡',
+    electrico: { nombre: 'Electricidad', corto: 'Electricidad', color: 'var(--s-ele)', icono: '⚡',
       tipos: { 'Cuadro secundario': '🔲', 'Toma de tierra': '⏚', 'Placas / inversor': '☀️', 'Cargador VE': '🔌', 'SAI': '🔋', 'Contador': '📟', 'Otro': '⚡' },
       tramos: ['Línea', 'Tubo vacío'] },
     calefaccion: { nombre: 'Calefacción', corto: 'Calefacción', color: 'var(--s-cal)', icono: '🔥',
       tipos: { 'Caldera': '🔥', 'Radiador': '♨️', 'Colector suelo radiante': '▦', 'Termostato': '🌡️', 'Bomba circuladora': '⟳', 'Vaso de expansión': '◍', 'Válvula / llave': '⊗', 'Purgador': '💧', 'Depósito de combustible': '🛢️', 'Chimenea / estufa': '🪵', 'Otro': '🔥' },
       tramos: ['Ida', 'Retorno', 'Ida y retorno'] },
     agua: { nombre: 'Agua (fontanería)', corto: 'Agua', color: 'var(--s-agu)', icono: '💧',
-      tipos: { 'Contador / acometida': '📟', 'Llave de paso': '⊗', 'Grifo': '🚰', 'Ducha / bañera': '🚿', 'Inodoro': '🚽', 'Electrodoméstico': '🫧', 'Termo / ACS': '♨️', 'Descalcificador / filtro': '⚗️', 'Grupo de presión': '⟳', 'Toma exterior / riego': '🌱', 'Otro': '💧' },
+      tipos: { 'Contador / acometida': '📟', 'Llave de paso': '⊗', 'Arqueta / registro': '⬛', 'Grifo': '🚰', 'Ducha / bañera': '🚿', 'Inodoro': '🚽', 'Electrodoméstico': '🫧', 'Termo / ACS': '♨️', 'Descalcificador / filtro': '⚗️', 'Grupo de presión': '⟳', 'Toma exterior / riego': '🌱', 'Otro': '💧' },
       tramos: ['Fría', 'Caliente', 'Retorno ACS'] },
     saneamiento: { nombre: 'Saneamiento y desagües', corto: 'Desagües', color: 'var(--s-san)', icono: '🕳️',
       tipos: { 'Arqueta': '⬛', 'Bajante': '⬇️', 'Sumidero': '🕳️', 'Desagüe': '↘️', 'Bomba de achique': '⟳', 'Canalón': '🌧️', 'Acometida / fosa': '🏁', 'Otro': '🕳️' },
@@ -246,8 +302,8 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
     gas: { nombre: 'Gas', corto: 'Gas', color: 'var(--s-gas)', icono: '🟡',
       tipos: { 'Contador': '📟', 'Llave': '⊗', 'Aparato': '🔥', 'Detector': '🚨', 'Depósito': '🛢️', 'Otro': '🟡' },
       tramos: ['Tubería'] },
-    datos: { nombre: 'Telecomunicaciones y red', corto: 'Red / TV', color: 'var(--s-dat)', icono: '📶',
-      tipos: { 'Router / ONT': '🌐', 'Switch': '🔀', 'Punto de acceso WiFi': '📶', 'Toma RJ45': '🔗', 'Toma TV': '📺', 'Antena': '📡', 'Cámara': '📷', 'Domótica': '🤖', 'Otro': '📶' },
+    datos: { nombre: 'Telecomunicaciones y red', corto: 'Red y TV', color: 'var(--s-dat)', icono: '📶',
+      tipos: { 'Router / ONT': '🌐', 'Switch': '🔀', 'Punto de acceso WiFi': '📶', 'Caja de registro': '⬛', 'Toma RJ45': '🔗', 'Toma TV': '📺', 'Antena': '📡', 'Cámara': '📷', 'Domótica': '🤖', 'Otro': '📶' },
       tramos: ['Cable de red', 'Coaxial', 'Fibra', 'Tubo vacío'] },
     clima: { nombre: 'Climatización y ventilación', corto: 'Clima', color: 'var(--s-cli)', icono: '❄️',
       tipos: { 'Split / interior': '❄️', 'Unidad exterior': '🌀', 'Recuperador': '♻️', 'Extractor': '💨', 'Rejilla': '▤', 'Termostato': '🌡️', 'Otro': '❄️' },
@@ -255,7 +311,7 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
     seguridad: { nombre: 'Seguridad y alarmas', corto: 'Seguridad', color: 'var(--s-seg)', icono: '🛡️',
       tipos: { 'Central de alarma': '🛡️', 'Sensor': '👁️', 'Detector de humo': '🚨', 'Detector de inundación': '💦', 'Sirena': '📢', 'Cerradura / acceso': '🔐', 'Extintor': '🧯', 'Otro': '🛡️' },
       tramos: ['Cable'] },
-    otros: { nombre: 'Otros', corto: 'Otros', color: 'var(--s-otr)', icono: '📌',
+    otros: { nombre: 'Otra', corto: 'Otra', color: 'var(--s-otr)', icono: '📌',
       tipos: { 'Otro': '📌' }, tramos: ['Conexión'] }
   };
   const SIS_KEYS = Object.keys(SISTEMAS);
@@ -265,61 +321,285 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
   const CCOL = { '13-14': 'var(--c13)', '15-16': 'var(--c15)', '17-18': 'var(--c17)', '19-20': 'var(--c19)', '21-22': 'var(--c21)', '35-36': 'var(--c19)' };
   const PALETA = ['#1f6fd1', '#d0362b', '#8a3fd1', '#1b8a4a', '#d98a00', '#0f7f86', '#c2185b', '#5b6b00', '#8a5a2b', '#3f51b5'];
   const TIPOS = ['Automático', 'Diferencial', 'IGA', 'Libre'];
+  const PTIPOS = ['Luz', 'Enchufe', 'Interruptor', 'Otro'];
   const CTIPOS = ['Potencia', 'Luz', 'Enchufes', 'TV', 'Teléfono', 'Telefonillo', 'Mixto', 'Tubo vacío'];
   const ESTADOS = ['conocido', 'dudoso', 'desconocido'];
-  const ELEC = ['circuitos', 'puntos', 'cajas', 'conductores'];
+  const SIDES = [['T', 'Arriba'], ['B', 'Abajo'], ['L', 'Izquierda'], ['R', 'Derecha'], ['F', 'Fondo']];
 
   /* ---------- estado ---------- */
-  let root = null, casa = null, lastMod = 0, pickerBusy = false;
-  const planUrls = {}, fotoUrls = {};
-  let view = 'cuadro', planta = '', filt = '', q = '', qs = '', zoom = false, placing = null, selId = null, pendFilt = 'sin', sysFilt = '', mantFilt = '';
-  let capas = null;
+  let root = null, casas = [], casa = null, pickerBusy = false;
+  let urls = {};
+  let view = '', planta = '', instE = '', filt = '', q = '', qs = '', pickQ = '', zoom = false, placing = null, pickMode = false, selId = null, pendFilt = 'sin', instFilt = '', mantFilt = '';
+  let abierto = '', recent = [], routeTo = '', ocultas = new Set();
 
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const opts = (arr, sel) => arr.map(t => `<option${t === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  const cmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'es', { numeric: true });
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  try {
-    view = ls('hm.view') || view; zoom = ls('hm.zoom') === '1'; planta = ls('hm.planta') || '';
-    const c = JSON.parse(ls('hm.capas') || 'null'); if (Array.isArray(c)) capas = new Set(c);
-  } catch (e) { }
-  if (!capas) capas = new Set(['puntos', 'registros', ...SIS_KEYS]);
-  const saveCapas = () => ls('hm.capas', JSON.stringify([...capas]));
+  const lsc = (k, v) => ls('hm.' + k + '.' + casa.nombre, v); // preferencias de cada casa
+  const saveOcultas = () => lsc('ocultas', JSON.stringify([...ocultas]));
+  const muestra = k => { if (ocultas.delete(k)) saveOcultas(); };
 
   /* ---------- acceso a datos ---------- */
-  const E = () => casa.electrico;
-  const circuitos = () => E().circuitos;
-  const puntos = () => E().puntos;
-  const cajas = () => E().cajas;
-  const conds = () => E().conductores;
-  const coll = n => ELEC.includes(n) ? casa.electrico[n] : casa[n];
+  // Los registros, elementos, plantas e instalaciones se identifican por el nombre de su nota (sin «.md»).
+  // `id` solo vive en memoria; las claves que empiezan por «_» guardan lo que hace falta para reescribir la nota.
+  const COLS = ['instalaciones', 'plantas', 'circuitos', 'puntos', 'cajas', 'conductores', 'elementos', 'tramos', 'historial'];
+  const circuitos = i => casa.circuitos.filter(c => i === undefined || c.inst === i);
+  const puntos = () => casa.puntos;
+  const cajas = () => casa.cajas;
+  const conds = () => casa.conductores;
   const plantas = () => casa.plantas;
-  const plantaDe = id => plantas().find(p => p.id === id);
-  const plantaNombre = id => (plantaDe(id) || {}).nombre || 'Sin planta';
+  const insts = () => casa.instalaciones;
+  const electricas = () => insts().filter(i => i.clase === 'electrico');
+  const plantaDe = n => plantas().find(p => p.nombre === n);
+  const plantaNombre = n => plantaDe(n) ? n : 'Sin planta';
+  const instDe = n => insts().find(i => i.nombre === n);
+  const sisI = n => SISTEMAS[(instDe(n) || {}).clase] || SISTEMAS.otros;
 
   const colIdx = {};
   const col = pos => { if (CCOL[pos]) return CCOL[pos]; if (!pos) return 'var(--cx)'; if (!(pos in colIdx)) { let h = 0; for (const ch of String(pos)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; colIdx[pos] = PALETA[h % PALETA.length]; } return colIdx[pos]; };
   const short = pos => String(pos || '?').split('-')[0];
-  const circ = pos => circuitos().find(c => c.pos === pos);
-  const circDesc = pos => { const c = circ(pos); return c ? c.desc : 'Sin asignar'; };
+  const circ = (pos, i) => casa.circuitos.find(c => c.pos === pos && c.inst === i);
   const caja = code => cajas().find(k => k.codigo === code);
   const condsOf = code => conds().filter(n => n.caja === code).sort((a, b) => (+a.orden || 0) - (+b.orden || 0));
+  const nextOrden = code => condsOf(code).reduce((m, n) => Math.max(m, +n.orden || 0), 0) + 1;
   const tag = code => String(code).replace(/-C(\d+)$/, '$1').replace(/\s+/g, '');
-  const placed = k => k.x !== null && k.x !== undefined && k.x !== '' && !isNaN(+k.x);
-  const elem = id => casa.elementos.find(e => e.id === id);
-  const sis = k => SISTEMAS[k] || SISTEMAS.otros;
-  const icono = e => sis(e.sistema).tipos[e.tipo] || sis(e.sistema).icono;
-  const nombreEl = e => e.nombre || e.tipo || sis(e.sistema).corto;
-  const tramosDe = id => casa.tramos.filter(t => t.desde === id || t.hasta === id);
+  const placed = k => k.x !== null && k.x !== undefined && k.x !== '' && !isNaN(+k.x) && k.y !== null && k.y !== undefined && k.y !== '' && !isNaN(+k.y);
+  const elem = n => casa.elementos.find(e => e.nombre === n);
+  const icono = e => sisI(e.inst).tipos[e.tipo] || sisI(e.inst).icono;
+  const tramosDe = n => casa.tramos.filter(t => t.desde === n || t.hasta === n);
+
+  /* ---------- Markdown: leer y escribir notas ---------- */
+  // Una nota es: propiedades (---), texto libre (las notas del usuario) y secciones «## …» que maneja la app.
+  // Lo que la app no entiende (otras propiedades, columnas de más, texto suelto en una sección) se conserva.
+  const MALOS = /[\\/:*?"<>|#^[\]\u0000-\u001f]/;
+  function parte(t) {
+    t = String(t).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const m = /^---[ \t]*\n((?:[^\n]*\n)*?)---[ \t]*(?:\n|$)/.exec(t), fm = [];
+    if (m) for (const l of m[1].split('\n')) {
+      const k = /^([\p{L}\p{N}_-][\p{L}\p{N}_ -]*?)\s*:(?=\s|$)/u.exec(l);
+      if (k) fm.push({ k: k[1].toLowerCase(), raw: l });
+      else if (l.trim()) { if (fm.length) fm[fm.length - 1].raw += '\n' + l; else fm.push({ k: '', raw: l }); }
+    }
+    return { fm, cuerpo: t.slice(m ? m[0].length : 0) };
+  }
+  function prop(fm, k) {
+    const e = fm.find(x => x.k === k); if (!e) return '';
+    const v = e.raw.slice(e.raw.indexOf(':') + 1).trim();
+    if (v[0] === '"') { try { return JSON.parse(v); } catch (x) { return v.replace(/^"|"$/g, ''); } }
+    if (v[0] === "'") return v.replace(/^'|'$/g, '').replace(/''/g, "'");
+    return v === 'null' || v === '~' ? '' : v;
+  }
+  const yaml = v => { v = String(v); return /^[\p{L}\p{N}][^:#"'\\\n\t]*$/u.test(v) && !/^(true|false|null|yes|no|si|on|off)$/i.test(v) && v === v.trim() ? v : JSON.stringify(v); };
+  function frente(fm, campos) {
+    const m = new Map(campos), out = [];
+    for (const e of fm || []) {
+      if (!m.has(e.k)) { out.push(e.raw); continue; }
+      const v = m.get(e.k); m.delete(e.k); if (v !== '' && v !== null && v !== undefined) out.push(`${e.k}: ${yaml(v)}`);
+    }
+    for (const [k, v] of m) if (v !== '' && v !== null && v !== undefined) out.push(`${k}: ${yaml(v)}`);
+    return '---\n' + out.join('\n') + '\n---\n';
+  }
+  const link = n => n ? `[[${n}]]` : '';
+  const unlink = s => { const m = /^\s*!?\[\[([^\]|]+?)\\?(?:\|[^\]]*)?\]\]\s*$/.exec(s || ''); return (m ? m[1].split('#')[0].split('/').pop().replace(/\.md$/i, '') : String(s || '')).trim(); };
+  function secciones(cuerpo, nombres) {
+    const s = { notas: [] }, ls = cuerpo.split('\n'), va = l => /^\s*(```|~~~)/.test(l), cierra = ls.filter(va).length % 2 === 0; let cur = 'notas', cod = false;
+    for (const l of ls) {
+      if (cierra && va(l)) cod = !cod; // un bloque de código sin cerrar no puede tragarse las secciones
+      const h = !cod && /^#{1,2}\s+(.+?)\s*$/.exec(l);
+      if (h) { const n = norm(h[1]); if (nombres.includes(n) && !s[n]) { cur = n; s[n] = []; continue; } cur = 'notas'; }
+      s[cur].push(l);
+    }
+    s.notas = s.notas.join('\n').trim();
+    return s;
+  }
+  const celda = s => String(s ?? '').trim().replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
+  function fila(l) {
+    const r = []; let c = '';
+    const t = l.trim().replace(/^\|/, '');
+    for (let i = 0; i < t.length; i++) { if (t[i] === '\\' && t[i + 1] === '|') { c += '|'; i++; } else if (t[i] === '|') { r.push(c); c = ''; } else c += t[i]; }
+    if (c.trim()) r.push(c);
+    return r.map(x => x.trim().replace(/<br\s*\/?>/gi, '\n'));
+  }
+  // cols: [título, campo, enlace?]
+  function leeTabla(lineas, cols) {
+    const filas = [], resto = []; let cab = null;
+    for (const l of lineas || []) {
+      if (!/^\s*\|/.test(l)) { resto.push(l); continue; }
+      if (!cab) { cab = fila(l).map(t => ({ t, c: cols.find(c => norm(c[0]) === norm(t)) })); continue; }
+      if (/^[\s|:-]+$/.test(l) && l.includes('-') && !filas.length) continue;
+      const o = {}, x = {}; cols.forEach(c => o[c[1]] = '');
+      fila(l).forEach((v, i) => { const h = cab[i]; if (!h) return; if (h.c) o[h.c[1]] = h.c[2] ? unlink(v) : v; else if (v) x[h.t] = v; });
+      if (Object.keys(x).length) o._x = x;
+      filas.push(o);
+    }
+    return { filas, resto: resto.join('\n').trim() };
+  }
+  function tabla(cols, filas) {
+    if (!filas.length) return '';
+    const ex = [...new Set(filas.flatMap(f => Object.keys(f._x || {})))];
+    const li = a => '| ' + a.join(' | ') + ' |';
+    return [li([...cols.map(c => c[0]), ...ex.map(celda)]), li([...cols, ...ex].map(() => '---')),
+      ...filas.map(f => li([...cols.map(c => celda(c[2] ? link(f[c[1]]) : f[c[1]])), ...ex.map(k => celda((f._x || {})[k]))]))].join('\n');
+  }
+  const seccion = (t, ...partes) => { const p = partes.filter(Boolean).join('\n\n'); return p ? `\n## ${t}\n\n${p}\n` : ''; };
+  // un título de las notas que se llame como una sección de la app baja de nivel, para no confundirse con ella
+  const RESERV = /^#{1,2}(\s+(?:plano|posiciones|puntos|conductores|fotos|conexiones|intervenciones)\s*)$/gim;
+  const nota = (fm, campos, notas, ...secs) => frente(fm, campos) + (notas ? '\n' + notas.trim().replace(RESERV, '###$1') + '\n' : '') + secs.join('');
+
+  const C_CIRC = [['Posición', 'pos'], ['Tipo', 'tipo'], ['Qué alimenta', 'desc'], ['Por verificar', 'dudoso'], ['Notas', 'notas']];
+  const C_PUNTO = [['Planta', 'planta', 1], ['Estancia', 'estancia'], ['Tipo', 'tipo'], ['Circuito', 'circuito'], ['X', 'x'], ['Y', 'y'], ['Notas', 'notas']];
+  const C_COND = [['Qué es', 'funcion'], ['Recorrido', 'recorrido'], ['Estado', 'estado'], ['Tipo', 'tipo'], ['Conecta con', 'enlace', 1], ['Circuito', 'circuito'], ['Notas', 'notas']];
+  const C_TRAMO = [['Hasta', 'hasta', 1], ['Tipo', 'tipo'], ['Notas', 'notas']];
+  const C_HIST = [['Fecha', 'fecha'], ['Instalación', 'inst', 1], ['Elemento', 'elemento', 1], ['Qué se hizo', 'texto'], ['Quién', 'quien'], ['Coste', 'coste'], ['Revisión', 'revision']];
+  const si = v => /^(s[ií]|x|true|yes|✓|✔)$/i.test(String(v).trim());
+  const coord = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : Math.min(1, Math.max(0, n)); };
+  const num = v => v === null || v === undefined || v === '' ? '' : String(Math.round(+v * 10000) / 10000);
+  function leeFotos(lineas) {
+    const fotos = [], resto = [];
+    for (const l of lineas || []) { const m = /^\s*(?:[-*]\s+)?!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*(.*)$/.exec(l); if (m) fotos.push({ f: m[1].trim(), nota: m[2].trim() }); else resto.push(l); }
+    return { fotos, resto: resto.join('\n').trim() };
+  }
+  const mdFotos = fs => (fs || []).map(x => `![[${x.f}]]${x.nota ? ' ' + x.nota.replace(/\s+/g, ' ') : ''}`).join('\n\n');
+
+  // Convierte los textos de una casa en el modelo en memoria. archivos: [{ruta, texto}]
+  const claseDe = t => SIS_KEYS.find(k => norm(SISTEMAS[k].corto) === norm(t) || k === norm(t) || norm(SISTEMAS[k].nombre) === norm(t)) || 'otros';
+  const dirOf = r => r.includes('/') ? r.slice(0, r.lastIndexOf('/')) : '';
+  const base = r => r.slice(r.lastIndexOf('/') + 1).replace(/\.md$/i, '');
+  function vacia(nombre) { const c = { nombre, notas: '', docs: {}, disco: new Map(), firma: new Map(), archivos: new Map(), avisos: [] }; COLS.forEach(k => c[k] = []); return c; }
+  function construye(nombre, archivos) {
+    const c = vacia(nombre), docs = archivos.sort((a, b) => cmp(a.ruta, b.ruta)).map(a => ({ ...a, ...parte(a.texto) })).map(d => ({ ...d, tipo: norm(prop(d.fm, 'tipo')) }));
+    const usa = (d, dueño) => c.disco.set(d.ruta, { base: d.texto, dueño });
+    const visto = new Set();
+    const repe = (d, k) => { const n = norm(k + base(d.ruta)); if (visto.has(n)) { c.avisos.push(`Hay dos notas «${base(d.ruta)}»; se ignora ${d.ruta}.`); return true; } visto.add(n); return false; };
+    for (const d of docs) if (d.tipo === 'instalacion' && dirOf(d.ruta)) {
+      const n = dirOf(d.ruta).split('/').pop(); if (insNombre(c, n)) { c.avisos.push(`Hay dos instalaciones «${n}»; se ignora ${d.ruta}.`); continue; }
+      const s = secciones(d.cuerpo, []); const cl = prop(d.fm, 'clase');
+      const r = { id: uid(), nombre: n, clase: claseDe(cl), notas: s.notas, _dir: dirOf(d.ruta), _ruta: d.ruta, _fm: d.fm, _clase: cl }; c.instalaciones.push(r); usa(d, r);
+    }
+    const de = ruta => c.instalaciones.filter(i => ruta.startsWith(i._dir + '/')).sort((a, b) => b._dir.length - a._dir.length)[0];
+    for (const d of docs) {
+      if (d.tipo === 'casa' && !dirOf(d.ruta) && !c.docs.casa) { c.notas = secciones(d.cuerpo, []).notas; c.docs.casa = { ruta: d.ruta, fm: d.fm }; usa(d); }
+      else if (d.tipo === 'planta') {
+        if (repe(d, 'p/')) continue;
+        const s = secciones(d.cuerpo, ['plano']), f = leeFotos(s.plano);
+        const r = { id: uid(), nombre: base(d.ruta), orden: +prop(d.fm, 'orden') || 999, nota: s.notas, plano: f.fotos.length ? f.fotos[0].f : '', _ruta: d.ruta, _fm: d.fm, _r: { plano: [mdFotos(f.fotos.slice(1)), f.resto].filter(Boolean).join('\n\n') } };
+        c.plantas.push(r); usa(d, r);
+      }
+      else if (d.tipo === 'mantenimiento' && !c.docs.mant) {
+        const s = secciones(d.cuerpo, ['intervenciones']), t = leeTabla(s.intervenciones, C_HIST);
+        c.docs.mant = { ruta: d.ruta, fm: d.fm, notas: s.notas, resto: t.resto }; usa(d);
+        t.filas.forEach(f => c.historial.push({ id: uid(), ...f, revision: si(f.revision) }));
+      }
+      else if (['cuadro', 'puntos', 'registro', 'elemento'].includes(d.tipo)) {
+        const i = de(d.ruta); if (!i) { c.avisos.push(`${d.ruta} no está dentro de ninguna instalación.`); continue; }
+        if (d.tipo === 'cuadro' || d.tipo === 'puntos') {
+          if (i['_' + d.tipo]) { c.avisos.push(`«${i.nombre}» tiene dos notas de ${d.tipo}; se ignora ${d.ruta}.`); continue; }
+          const sec = d.tipo === 'cuadro' ? 'posiciones' : 'puntos', s = secciones(d.cuerpo, [sec]), t = leeTabla(s[sec], d.tipo === 'cuadro' ? C_CIRC : C_PUNTO);
+          i['_' + d.tipo] = { ruta: d.ruta, fm: d.fm, notas: s.notas, resto: t.resto }; usa(d);
+          if (d.tipo === 'cuadro') t.filas.forEach(f => c.circuitos.push({ id: uid(), inst: i.nombre, ...f, tipo: f.tipo || 'Automático', dudoso: si(f.dudoso) }));
+          else t.filas.forEach(f => c.puntos.push({ id: uid(), inst: i.nombre, ...f, x: coord(f.x), y: coord(f.y) }));
+          continue;
+        }
+        if (repe(d, 'm/')) continue;
+        const com = { id: uid(), inst: i.nombre, planta: unlink(prop(d.fm, 'planta')), x: coord(prop(d.fm, 'x')), y: coord(prop(d.fm, 'y')), _ruta: d.ruta, _fm: d.fm };
+        if (d.tipo === 'registro') {
+          const s = secciones(d.cuerpo, ['conductores', 'fotos']), t = leeTabla(s.conductores, C_COND), f = leeFotos(s.fotos), codigo = base(d.ruta);
+          const r = { ...com, codigo, ubicacion: prop(d.fm, 'ubicacion'), aviso: prop(d.fm, 'aviso'), notas: s.notas, fotos: f.fotos, _r: { cond: t.resto, fotos: f.resto } };
+          c.cajas.push(r); usa(d, r);
+          t.filas.forEach((n, j) => c.conductores.push({ id: uid(), caja: codigo, orden: j + 1, ...n, estado: ESTADOS.includes(norm(n.estado)) ? norm(n.estado) : 'desconocido' }));
+        } else {
+          const s = secciones(d.cuerpo, ['conexiones', 'fotos']), t = leeTabla(s.conexiones, C_TRAMO), f = leeFotos(s.fotos), n = base(d.ruta);
+          const est = norm(prop(d.fm, 'estado'));
+          const r = { ...com, nombre: n, tipo: prop(d.fm, 'aparato'), estancia: prop(d.fm, 'estancia'), estado: est in ESTADOS_EL ? est : 'ok', marca: prop(d.fm, 'marca'), instalado: prop(d.fm, 'instalado'), revisionMeses: +prop(d.fm, 'revision_meses') || '', ultimaRevision: prop(d.fm, 'ultima_revision'), notas: s.notas, fotos: f.fotos, _r: { con: t.resto, fotos: f.resto } };
+          c.elementos.push(r); usa(d, r);
+          t.filas.forEach(x => c.tramos.push({ id: uid(), desde: n, ...x }));
+        }
+      }
+    }
+    c.plantas.sort((a, b) => a.orden - b.orden || cmp(a.nombre, b.nombre));
+    // lo que la app escribiría sin haber tocado nada: así una nota formateada a mano no se reescribe hasta que cambia
+    for (const [r, x] of serializa(c)) { const d = c.disco.get(r); if (d) d.canon = x.t; }
+    return c;
+  }
+  const insNombre = (c, n) => c.instalaciones.some(i => norm(i.nombre) === norm(n));
+
+  // Modelo → Map(ruta → {t: texto, rec})
+  function serializa(c) {
+    const m = new Map(), pon = (ruta, t, rec) => m.set(ruta, { t, rec });
+    const ruta = (r, n, dir, sub) => (r._ruta && (!dir || r._ruta.startsWith(dir + '/')) ? (dirOf(r._ruta) ? dirOf(r._ruta) + '/' : '') : (dir ? dir + '/' : '') + (sub ? sub + '/' : '')) + n + '.md';
+    const dc = c.docs.casa || {};
+    pon(dc.ruta || c.nombre + '.md', nota(dc.fm, [['tipo', 'casa']], c.notas));
+    c.plantas.forEach((p, i) => pon(ruta(p, p.nombre, '', 'Plantas'), nota(p._fm, [['tipo', 'planta'], ['orden', i + 1]], p.nota, seccion('Plano', p.plano && `![[${p.plano}]]`, p._r && p._r.plano)), p));
+    for (const i of c.instalaciones) {
+      const dir = i._dir || i.nombre;
+      pon(i._ruta || `${dir}/${i.nombre}.md`, nota(i._fm, [['tipo', 'instalacion'], ['clase', i._clase && claseDe(i._clase) === i.clase ? i._clase : SISTEMAS[i.clase].corto]], i.notas), i);
+      const cs = c.circuitos.filter(x => x.inst === i.nombre).sort((a, b) => cmp(a.pos, b.pos)), ps = c.puntos.filter(x => x.inst === i.nombre);
+      const q1 = i._cuadro, q2 = i._puntos;
+      if (cs.length || q1) pon(q1 ? q1.ruta : dir + '/Cuadro.md', nota(q1 && q1.fm, [['tipo', 'cuadro']], q1 && q1.notas, seccion('Posiciones', tabla(C_CIRC, cs.map(x => ({ ...x, dudoso: x.dudoso ? 'sí' : '' }))), q1 && q1.resto)));
+      if (ps.length || q2) pon(q2 ? q2.ruta : dir + '/Puntos.md', nota(q2 && q2.fm, [['tipo', 'puntos']], q2 && q2.notas, seccion('Puntos', tabla(C_PUNTO, ps.map(x => ({ ...x, x: num(x.x), y: num(x.y) }))), q2 && q2.resto)));
+      const pos = r => [['planta', link(r.planta)], ['x', num(r.x)], ['y', num(r.y)]];
+      for (const k of c.cajas) if (k.inst === i.nombre) {
+        const ns = c.conductores.filter(n => n.caja === k.codigo).sort((a, b) => (+a.orden || 0) - (+b.orden || 0)), r = k._r || {};
+        pon(ruta(k, k.codigo, dir, 'Registros'), nota(k._fm, [['tipo', 'registro'], ...pos(k), ['ubicacion', k.ubicacion], ['aviso', k.aviso]], k.notas, seccion('Conductores', tabla(C_COND, ns), r.cond), seccion('Fotos', mdFotos(k.fotos), r.fotos)), k);
+      }
+      for (const e of c.elementos) if (e.inst === i.nombre) {
+        const r = e._r || {};
+        pon(ruta(e, e.nombre, dir), nota(e._fm, [['tipo', 'elemento'], ['aparato', e.tipo], ...pos(e), ['estancia', e.estancia], ['estado', e.estado], ['marca', e.marca], ['instalado', e.instalado], ['revision_meses', e.revisionMeses], ['ultima_revision', e.ultimaRevision]], e.notas, seccion('Conexiones', tabla(C_TRAMO, c.tramos.filter(t => t.desde === e.nombre)), r.con), seccion('Fotos', mdFotos(e.fotos), r.fotos)), e);
+      }
+    }
+    const dm = c.docs.mant;
+    if (c.historial.length || dm) pon(dm ? dm.ruta : 'Mantenimiento.md', nota(dm && dm.fm, [['tipo', 'mantenimiento']], dm && dm.notas, seccion('Intervenciones', tabla(C_HIST, c.historial.slice().sort((a, b) => cmp(b.fecha, a.fecha)).map(h => ({ ...h, revision: h.revision ? 'sí' : '' }))), dm && dm.resto)));
+    return m;
+  }
+
+  // Texto libre en pantalla: negrita, listas, títulos y enlaces [[…]] que se abren dentro de la app
+  function mdHTML(t) {
+    const li = s => esc(s).replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, d, x) => `<button class="linkto" data-ir="${d}">${x || d}</button>`).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    let out = '', ul = false;
+    for (const l of String(t || '').split('\n')) {
+      const b = /^\s*[-*]\s+(?:\[([ xX])\]\s+)?(.*)$/.exec(l);
+      if (b) { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b[1] ? (b[1] === ' ' ? '☐ ' : '☑ ') : ''}${li(b[2])}</li>`; continue; }
+      if (ul) { out += '</ul>'; ul = false; }
+      const h = /^#{1,6}\s+(.*)$/.exec(l);
+      out += h ? `<p><b>${li(h[1])}</b></p>` : l.trim() ? `<p>${li(l)}</p>` : '';
+    }
+    return `<div class="md">${out}${ul ? '</ul>' : ''}</div>`;
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-ir]'); if (!b || !casa) return;
+    ev.preventDefault(); ev.stopPropagation(); const n = unlink(link(b.dataset.ir)), busca = a => a.find(x => norm(x.codigo || x.nombre) === norm(n));
+    let r; quita();
+    if ((r = busca(cajas()))) { render(); openBox(r.codigo); }
+    else if ((r = busca(casa.elementos))) { render(); openEl({ ...r }, r.id); }
+    else if ((r = busca(plantas()))) go('plano', { planta: r.nombre });
+    else if ((r = busca(insts()))) { instFilt = r.nombre; go('sistemas'); }
+    else { render(); flash(`«${n}» no es un registro, elemento, planta ni instalación de esta casa.`); }
+  }, true);
+
+  /* ---------- nombres (son nombres de archivo) ---------- */
+  function malNombre(n, excepto) {
+    if (!n) return 'Escribe un nombre.';
+    if (MALOS.test(n)) return 'El nombre no puede llevar \\ / : * ? " < > | # ^ [ ]';
+    if (/^[.@]|[. ]$/.test(n) || n.length > 100) return 'Ese nombre no sirve como nombre de archivo.';
+    if (['papelera', 'archived', 'copias', 'adjuntos', 'plantas', 'registros', 'cuadro', 'puntos', 'mantenimiento'].includes(norm(n))) return `«${n}» está reservado para la app.`;
+    if (casa) for (const r of [...cajas(), ...casa.elementos, ...plantas(), ...insts(), { nombre: casa.nombre }]) if (r !== excepto && norm(r.codigo || r.nombre) === norm(n)) return `Ya existe algo llamado «${r.codigo || r.nombre}» en esta casa.`;
+    return '';
+  }
+  const limpia = s => String(s || '').replace(new RegExp(MALOS.source, 'g'), '-').replace(/^[.@]+|[. ]+$/g, '').trim().slice(0, 90);
+  function libre(n, excepto) { n = limpia(n) || 'Elemento'; let r = n, i = 2; while (malNombre(r, excepto)) r = n + ' ' + i++; return r; }
 
   /* ---------- fechas y revisiones ---------- */
-  const hoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const local = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString(); };
+  const hoy = () => local().slice(0, 10);
+  const sello = () => local().slice(0, 19).replace('T', ' ').replace(/:/g, '.');
   function sumaMeses(f, n) { const d = new Date(f + 'T12:00:00'); if (isNaN(d)) return ''; d.setMonth(d.getMonth() + (+n)); return d.toISOString().slice(0, 10); }
-  const fmt = f => { if (!f) return ''; const [y, m, d] = f.split('-'); return d ? `${d}/${m}/${y}` : f; };
-  function proxima(e) { const base = e.ultimaRevision || e.instalado; return e.revisionMeses && base ? sumaMeses(base, e.revisionMeses) : ''; }
+  const fmt = f => { if (!f) return ''; const [y, m, d] = String(f).split('-'); return d ? `${d}/${m}/${y}` : f; };
+  function proxima(e) { const b = e.ultimaRevision || e.instalado; return e.revisionMeses && b ? sumaMeses(b, e.revisionMeses) : ''; }
   function aviso(e) {
     if (e.estado === 'averia') return { cls: 'averia', txt: 'Averiado' };
     const p = proxima(e);
@@ -330,142 +610,176 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
   }
 
   /* ---------- interfaz general ---------- */
-  function setStatus(m, err, ok) { const s = $('#status'); s.hidden = !m; s.textContent = m || ''; s.classList.toggle('err', !!err); s.classList.toggle('ok', !!ok); }
+  function setStatus(m, err, ok) { const s = $('#status'); clearTimeout(statusTimer); s.hidden = !m; s.textContent = m || ''; s.classList.toggle('err', !!err); s.classList.toggle('ok', !!ok); }
   function setSync(m, err) { const s = $('#sync'); s.textContent = m; s.classList.toggle('err', !!err); }
   let statusTimer = null;
-  function flash(m) { setStatus(m, false, true); clearTimeout(statusTimer); statusTimer = setTimeout(() => setStatus(''), 4000); }
+  function flash(m) { setStatus(m, false, true); statusTimer = setTimeout(() => setStatus(''), 4000); }
 
-  // Botón atrás de Android: mientras no se esté en la portada (cuadro sin hojas abiertas) se mantiene una
-  // entrada de historial propia, que es la que recoge el toque. Sin esto, atrás cierra la app.
+  // Botón atrás de Android: mientras se esté dentro de una casa se mantiene una entrada de historial propia, que
+  // es la que recoge el toque: cierra la hoja, luego vuelve a la primera pestaña, luego a la lista de casas.
   function marca() { if (!(history.state && history.state.hm)) history.pushState({ hm: 1 }, ''); }
-  window.addEventListener('popstate', () => {
-    if ($('#lightbox').hidden === false) { $('#lightbox').hidden = true; $('#lightbox').innerHTML = ''; }
-    else if (!$('#editor').hidden) { closeSheet(); }
-    else if (view !== 'cuadro') { placing = null; view = 'cuadro'; ls('hm.view', view); render(); }
-    if (view !== 'cuadro' || !$('#editor').hidden) marca();
+  window.addEventListener('popstate', async () => {
+    if (!$('#lightbox').hidden) { $('#lightbox').hidden = true; $('#lightbox').innerHTML = ''; }
+    else if (!$('#editor').hidden) closeSheet();
+    else if (casa && (placing || pickMode)) { placing = null; pickMode = false; render(); }
+    else if (casa && view !== portada()) go(portada());
+    else if (casa && !unica()) await cierraCasa();
+    else return;
+    if (casa || !$('#editor').hidden) marca();
   });
 
-  const VISTAS = [['cuadro', 'Cuadro'], ['plano', 'Planos'], ['sistemas', 'Sistemas'], ['mant', 'Mantenimiento'], ['pend', 'Sin resolver'], ['ajustes', 'Ajustes']];
+  const portada = () => electricas().length ? 'cuadro' : 'sistemas';
+  const VISTAS = () => [...(electricas().length ? [['cuadro', 'Cuadro'], ['abierto', 'Registro abierto']] : []), ['plano', 'Planos'], ['sistemas', 'Instalaciones'], ['mant', 'Mantenimiento'], ...(electricas().length ? [['pend', 'Sin resolver']] : []), ['hist', 'Cambios'], ['ajustes', 'Ajustes']];
   function tabs() {
     const nu = conds().filter(n => n.estado === 'desconocido').length;
     const na = casa.elementos.filter(e => { const a = aviso(e); return a && a.cls !== 'pronto'; }).length;
     const t = $('#tabs'); t.hidden = false;
-    t.innerHTML = VISTAS.map(([k, l]) => `<button class="tab" role="tab" data-view="${k}" aria-selected="${view === k}">${l}${k === 'pend' && nu ? ' · ' + nu : ''}${k === 'mant' && na ? ' · ' + na : ''}</button>`).join('');
-    t.querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.view));
+    t.innerHTML = VISTAS().map(([k, l]) => `<button class="tab" role="tab" data-view="${k}" aria-selected="${view === k}">${l}${k === 'pend' && nu ? ' · ' + nu : ''}${k === 'mant' && na ? ' · ' + na : ''}</button>`).join('');
+    t.querySelectorAll('.tab').forEach(b => b.onclick = () => { if (b.dataset.view === 'plano' && placing) { view = 'plano'; render(); return; } pickMode = false; go(b.dataset.view); });
+    const a = t.querySelector('[aria-selected=true]'); if (a) { const x = a.offsetLeft - t.offsetLeft; if (x < t.scrollLeft || x + a.offsetWidth > t.scrollLeft + t.clientWidth) t.scrollLeft = x - 40; }
   }
   function go(v, o) {
-    o = o || {}; view = v; filt = o.filt || ''; selId = o.sel || null; placing = null;
+    o = o || {}; setStatus(''); view = v; filt = o.filt || ''; selId = o.sel || null; placing = null;
     if (o.planta) planta = o.planta;
-    ls('hm.view', v); if (planta) ls('hm.planta', planta);
-    if (v !== 'cuadro') marca();
-    render(); if (!o.sel) window.scrollTo(0, 0);
+    lsc('view', v); if (planta) lsc('planta', planta);
+    marca(); render(); if (!o.sel) window.scrollTo(0, 0);
   }
+  const unica = () => casas.length === 1 && casas[0].raiz;
   function render() {
-    if (!casa) return;
-    $('#titulo').textContent = casa.casa.nombre || 'Infraestructura de casa';
-    document.title = casa.casa.nombre || 'Infraestructura de casa';
-    tabs();
-    const v = $('#view');
-    if (!plantaDe(planta)) planta = plantas().length ? plantas()[0].id : '';
-    if (view === 'cuadro') renderCuadro(v);
-    else if (view === 'plano') renderPlan(v);
-    else if (view === 'sistemas') renderSistemas(v);
-    else if (view === 'mant') renderMant(v);
-    else if (view === 'pend') renderPend(v);
-    else if (view === 'ajustes') renderAjustes(v);
-    else { view = 'cuadro'; renderCuadro(v); }
+    $('#casas').hidden = !casa || unica();
+    if (!casa) { if (root) renderCasas(); return; }
+    $('#titulo').textContent = document.title = casa.nombre;
+    if (!VISTAS().some(x => x[0] === view)) view = portada();
+    if (!instDe(instE) || instDe(instE).clase !== 'electrico') instE = electricas().length ? electricas()[0].nombre : '';
+    if (!plantaDe(planta)) planta = plantas().length ? plantas()[0].nombre : '';
+    tabs(); abar();
+    ({ cuadro: renderCuadro, abierto: renderAbierto, plano: renderPlan, sistemas: renderSistemas, mant: renderMant, pend: renderPend, hist: renderHist, ajustes: renderAjustes })[view]($('#view'));
+  }
+  // barra con el registro que se tiene abierto, visible en las demás pestañas
+  function abar() {
+    const b = $('#abar'), k = abierto && caja(abierto); b.hidden = !k || view === 'abierto'; if (b.hidden) return;
+    b.innerHTML = `<span>Registro abierto: <b>${esc(k.codigo)}</b></span><button class="btn small" id="abgo">Volver a él</button>`;
+    $('#abgo').onclick = () => go('abierto');
   }
   function keepFocus(id, fn) { const i = $('#' + id); const p = i.selectionStart; fn(); const n = $('#' + id); n.focus(); try { n.setSelectionRange(p, p); } catch (e) { } }
+  const selInst = () => electricas().length > 1 ? `<div class="layers" style="margin-bottom:10px">${electricas().map(i => `<button class="seg" data-ie="${esc(i.nombre)}" aria-pressed="${i.nombre === instE}">${esc(i.nombre)}</button>`).join('')}</div>` : '';
+  const wireInst = (v, fn) => v.querySelectorAll('[data-ie]').forEach(b => b.onclick = () => { instE = b.dataset.ie; fn(v); });
+
+  /* ---------- lista de casas ---------- */
+  function renderCasas() {
+    $('#tabs').hidden = $('#abar').hidden = true; $('#casas').hidden = true;
+    $('#titulo').textContent = document.title = 'Infraestructura de casas'; setSync('Carpeta: ' + root.name);
+    const v = $('#view');
+    v.innerHTML = `${casas.length ? `<div class="kgrid big">${casas.map((c, i) => `<button class="kbox" data-casa="${i}"><b>${c.viejo ? '📦' : '🏠'} ${esc(c.nombre)}</b><small>${c.viejo ? 'casa.json antiguo: pulsa para convertirlo a notas Markdown' : esc(c.resumen || 'Abrir')}</small></button>`).join('')}</div>` : `<div class="hero"><h2>«${esc(root.name)}» todavía no tiene casas</h2><p>Cada casa o instalación es una subcarpeta con sus notas Markdown, planos y fotos. Crea la primera, o elige otra carpeta si ya las tienes en otro sitio.</p></div>`}
+    <div class="bigbar" style="margin-top:14px"><button class="btn primary" id="nuevac">+ Casa o instalación</button><button class="btn" id="otra">Elegir otra carpeta</button></div>`;
+    v.querySelectorAll('[data-casa]').forEach(b => b.onclick = () => { const c = casas[+b.dataset.casa]; c.viejo ? convierte(c) : abreCasa(c); });
+    $('#nuevac').onclick = openCasa; $('#otra').onclick = pickRoot;
+  }
+  function openCasa() {
+    sheet(`<h2>Nueva casa o instalación</h2>
+      <div class="field"><label for="f-nom">Nombre</label><input id="f-nom" placeholder="Casa del pueblo, Oficina, Barco…"></div>
+      <div class="field"><label>Instalaciones que tiene</label><div class="layers">${SIS_KEYS.filter(k => k !== 'otros').map(k => `<button class="seg" data-cl="${k}" aria-pressed="${['electrico', 'calefaccion', 'agua'].includes(k)}">${SISTEMAS[k].icono} ${esc(SISTEMAS[k].corto)}</button>`).join('')}</div></div>
+      <p class="hint" style="margin:0">Se crea una subcarpeta con ese nombre. Luego puedes añadir más instalaciones, también varias de la misma clase.</p>
+      <div class="actions"><div></div><div><button class="btn" id="cancel">Cancelar</button><button class="btn primary" id="save">Crear</button></div></div>`);
+    document.querySelectorAll('.sheet [data-cl]').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
+    $('#save').onclick = async () => {
+      const nombre = $('#f-nom').value.trim(), mal = malNombre(nombre); if (mal) return msg(esc(mal));
+      const cl = [...document.querySelectorAll('.sheet [data-cl][aria-pressed=true]')].map(b => b.dataset.cl); $('#save').disabled = true;
+      try {
+        if (await existe(root, nombre)) { $('#save').disabled = false; return msg('Ya hay una carpeta con ese nombre.'); }
+        const c = vacia(nombre); cl.forEach(k => c.instalaciones.push({ id: uid(), nombre: SISTEMAS[k].corto, clase: k, notas: '' }));
+        await creaCasa(c); quita(); await cargaRaiz(nombre); if (casa) go('ajustes');
+      } catch (e) { msg('No se pudo crear: ' + esc(e.message)); const b = $('#save'); if (b) b.disabled = false; }
+    };
+  }
 
   /* ---------- Cuadro ---------- */
   function renderCuadro(v) {
-    const qq = norm(q);
-    const list = circuitos().slice().sort((a, b) => (+a.orden || 999) - (+b.orden || 999) || String(a.pos).localeCompare(String(b.pos), 'es', { numeric: true }))
-      .filter(c => !qq || norm([c.pos, c.desc, c.notas, c.tipo].join(' ')).includes(qq) || puntos().some(p => p.circuito === c.pos && norm(p.estancia).includes(qq)));
-    v.innerHTML = `<div class="bar"><input id="q" type="search" placeholder="Buscar: caldera, 19-20, garaje…" aria-label="Buscar" value="${esc(q)}"><button class="btn primary" id="addc">+ Posición</button></div>
+    const qq = norm(q), todos = circuitos(instE);
+    const list = todos.slice().sort((a, b) => cmp(a.pos, b.pos))
+      .filter(c => !qq || norm([c.pos, c.desc, c.notas, c.tipo].join(' ')).includes(qq) || puntos().some(p => p.inst === instE && p.circuito === c.pos && norm(p.estancia).includes(qq)));
+    v.innerHTML = `${selInst()}<div class="bar"><input id="q" type="search" placeholder="Buscar: caldera, 19-20, garaje…" aria-label="Buscar" value="${esc(q)}"><button class="btn primary" id="addc">+ Posición</button></div>
     <div class="legendkey"><span><i style="background:var(--iga)"></i>IGA</span><span><i style="background:var(--dif)"></i>Diferencial</span><span><i style="background:var(--accent)"></i>Automático</span><span><i style="background:var(--free)"></i>Libre</span></div>
     <div class="rows">${list.map(c => {
-      const pts = puntos().filter(p => p.circuito === c.pos);
-      const by = {}; pts.forEach(p => by[p.planta] = (by[p.planta] || 0) + 1);
+      const by = {}; puntos().filter(p => p.inst === instE && p.circuito === c.pos).forEach(p => by[p.planta] = (by[p.planta] || 0) + 1);
       return `<div class="row" data-tipo="${esc(c.tipo)}">
         <span class="pos">${esc(c.pos)}</span>
         <span class="desc"><strong>${esc(c.desc || '—')}</strong>${c.notas ? `<span class="note">${esc(c.notas)}</span>` : ''}</span>
         <span class="meta">${c.tipo !== 'Automático' ? `<span class="pill">${esc(c.tipo)}</span>` : ''}${c.dudoso ? '<span class="pill warn">Por verificar</span>' : ''}<button class="edit" data-edit="${esc(c.id)}">Editar</button></span>
-        ${Object.keys(by).length ? `<span class="where">${Object.entries(by).map(([pl, n]) => `<button class="goplan" data-pl="${esc(pl)}" data-pos="${esc(c.pos)}">Ver en ${esc(plantaNombre(pl).toLowerCase())} · ${n}</button>`).join('')}</span>` : ''}
+        ${Object.keys(by).length ? `<span class="where">${Object.entries(by).map(([pl, n]) => plantaDe(pl) ? `<button class="goplan" data-pl="${esc(pl)}" data-pos="${esc(c.pos)}">Ver en ${esc(pl.toLowerCase())} · ${n}</button>` : '').join('')}</span>` : ''}
       </div>`;
-    }).join('')}</div>${list.length ? '' : `<p class="status">${circuitos().length ? 'Nada coincide con la búsqueda.' : 'El cuadro está vacío. Añade la primera posición con «+ Posición».'}</p>`}`;
+    }).join('')}</div>${list.length ? '' : `<p class="status">${todos.length ? 'Nada coincide con la búsqueda.' : 'El cuadro está vacío. Añade la primera posición con «+ Posición».'}</p>`}`;
+    wireInst(v, renderCuadro);
     $('#q').addEventListener('input', () => keepFocus('q', () => { q = $('#q').value; renderCuadro(v); }));
-    $('#addc').onclick = () => openCirc({ tipo: 'Automático' });
-    v.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const c = circuitos().find(x => x.id === b.dataset.edit); openCirc({ ...c }, c.id); });
-    v.querySelectorAll('.goplan').forEach(b => b.onclick = () => { capas.add('puntos'); saveCapas(); go('plano', { planta: b.dataset.pl, filt: b.dataset.pos }); });
+    $('#addc').onclick = () => openCirc({ tipo: 'Automático', inst: instE });
+    v.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const c = casa.circuitos.find(x => x.id === b.dataset.edit); openCirc({ ...c }, c.id); });
+    v.querySelectorAll('.goplan').forEach(b => b.onclick = () => { muestra('puntos'); muestra('i:' + instE); go('plano', { planta: b.dataset.pl, filt: b.dataset.pos }); });
   }
 
   function boxState(code) { const cs = condsOf(code); return { unk: cs.filter(n => n.estado === 'desconocido').length, dud: cs.filter(n => n.estado === 'dudoso').length, n: cs.length }; }
 
   /* ---------- Plano ---------- */
-  async function planUrl(id) {
-    if (planUrls[id] !== undefined) return planUrls[id];
-    const p = plantaDe(id); if (!p || !p.plano) return planUrls[id] = '';
-    try { planUrls[id] = URL.createObjectURL(await leeArchivo(p.plano)); }
-    catch (e) { planUrls[id] = ''; setStatus(`No encuentro el plano «${p.plano}» en la carpeta. Cámbialo en Ajustes.`, true); }
-    return planUrls[id];
-  }
-
   function renderPlan(v) {
     if (!plantas().length) {
       v.innerHTML = `<div class="hero"><h2>Aún no hay plantas</h2><p>Añade una planta en Ajustes y elige la imagen de su plano (foto o captura vale).</p><div class="row-b"><button class="btn primary" id="toaj">Ir a Ajustes</button></div></div>`;
       $('#toaj').onclick = () => go('ajustes'); return;
     }
-    const showP = capas.has('puntos'), showR = capas.has('registros');
-    const pts = showP ? puntos().filter(p => p.planta === planta) : [];
-    const ks = cajas().filter(k => k.planta === planta);
-    const kp = showR ? ks.filter(placed) : [];
-    const els = casa.elementos.filter(e => e.planta === planta);
-    const ep = els.filter(e => placed(e) && capas.has(e.sistema in SISTEMAS ? e.sistema : 'otros'));
-    const unplaced = [...(showR ? ks.filter(k => !placed(k)).map(k => ({ k })) : []), ...els.filter(e => !placed(e) && capas.has(e.sistema)).map(e => ({ e }))];
-    const used = [...new Set(pts.map(p => p.circuito))].sort((a, b) => String(a).localeCompare(String(b), 'es', { numeric: true }));
+    const ver = i => !ocultas.has('i:' + i), hayE = electricas().length > 0;
+    const showP = hayE && !ocultas.has('puntos'), showR = hayE && !ocultas.has('registros');
+    const pts = showP ? puntos().filter(p => p.planta === planta && ver(p.inst)) : [];
+    const ks = showR ? cajas().filter(k => k.planta === planta && ver(k.inst)) : [];
+    const kp = ks.filter(placed);
+    const els = casa.elementos.filter(e => e.planta === planta && ver(e.inst)), ep = els.filter(placed);
+    const unplaced = [...ks.filter(k => !placed(k)).map(k => ({ k })), ...pts.filter(p => !placed(p)).map(p => ({ p })), ...els.filter(e => !placed(e)).map(e => ({ e }))];
+    const varias = electricas().length > 1, clave = p => p.inst + '|' + (p.circuito || '');
+    const used = [...new Set(pts.map(clave))].sort(cmp);
     const rooms = {};
     pts.forEach(p => (rooms[p.estancia] = rooms[p.estancia] || { p: [], e: [] }).p.push(p));
     ep.forEach(e => { if (e.estancia) (rooms[e.estancia] = rooms[e.estancia] || { p: [], e: [] }).e.push(e); });
-    // líneas: entre registros enlazados por conductores, y tramos entre elementos de la misma planta
-    const pairs = new Set();
-    if (showR) conds().forEach(n => { const a = caja(n.caja), b = caja(n.enlace); if (a && b && a !== b && a.planta === planta && b.planta === planta && placed(a) && placed(b)) pairs.add([a.codigo, b.codigo].sort().join('|')); });
-    const lines = casa.tramos.map(t => { const a = elem(t.desde), b = elem(t.hasta); if (!a || !b || a.planta !== planta || b.planta !== planta || !placed(a) || !placed(b) || !capas.has(t.sistema || a.sistema)) return ''; const s = sis(t.sistema || a.sistema); const di = Math.max(0, s.tramos.indexOf(t.tipo)) % 3; return `<line class="sys${di ? ' d' + di : ''}" style="stroke:${s.color}" x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}"/>`; }).join('');
-    const sysUsed = new Set(casa.elementos.map(e => e.sistema));
-    const what = placing ? (placing.kind === 'caja' ? 'el registro ' + esc(placing.code || '') : placing.kind === 'el' ? (placing.new ? 'el nuevo elemento' : 'el elemento') : 'el punto de luz') : '';
-    const pl = plantaDe(planta);
-    v.innerHTML = `${placing ? `<div class="placebar"><span>Toca el plano donde está ${what}.</span><button class="btn" id="cancelplace">Cancelar</button></div>` : ''}
-    <div class="floors layers" role="group" aria-label="Planta">${plantas().map(p => `<button class="seg" data-pl="${esc(p.id)}" aria-pressed="${p.id === planta}">${esc(p.nombre)}</button>`).join('')}</div>
+    // líneas: entre registros enlazados por conductores, y conexiones entre elementos de la misma planta
+    const pares = new Map(), aqui = k => k && k.planta === planta && placed(k) && ver(k.inst);
+    if (showR) conds().forEach(n => { const a = caja(n.caja), b = caja(n.enlace); if (a !== b && aqui(a) && aqui(b)) pares.set([a.codigo, b.codigo].sort().join('|'), [a, b]); });
+    const lin = (a, b, x) => `<line ${x} x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}"/>`;
+    const lines = casa.tramos.map(t => { const a = elem(t.desde), b = elem(t.hasta); if (!aqui(a) || !aqui(b)) return ''; const s = sisI(a.inst), di = Math.max(0, s.tramos.indexOf(t.tipo)) % 3; return lin(a, b, `class="sys${di ? ' d' + di : ''}" style="stroke:${s.color}"`); }).join('');
+    const capasI = insts().filter(i => i.clase !== 'electrico' ? casa.elementos.some(e => e.inst === i.nombre) : varias || casa.elementos.some(e => e.inst === i.nombre));
+    const what = placing ? (placing.kind === 'caja' ? 'el registro ' + esc(placing.code || '') : placing.kind === 'el' ? (placing.new ? 'el nuevo elemento' : 'el elemento') : 'el punto') : '';
+    const abLinks = abierto && caja(abierto) ? Object.keys(linksOf(abierto)) : [];
+    const pl = plantaDe(planta), fk = p => !filt || clave(p) === filt || p.circuito === filt;
+    v.innerHTML = `${pickMode && !placing ? '<div class="placebar"><span>Toca el registro que tienes abierto (puedes cambiar de planta).</span><button class="btn" id="cancelpick">Cancelar</button></div>' : ''}${placing ? `<div class="placebar"><span>Toca el plano donde está ${what}.${placing.new ? '' : ' Si está en otra planta, cámbiala primero.'}</span><button class="btn" id="cancelplace">Cancelar</button></div>` : ''}
+    <div class="floors layers" role="group" aria-label="Planta">${plantas().map(p => `<button class="seg" data-pl="${esc(p.nombre)}" aria-pressed="${p.nombre === planta}">${esc(p.nombre)}</button>`).join('')}</div>
     <div class="planhead">
       <div class="layers" role="group" aria-label="Capas">
-        <button class="seg" data-capa="puntos" aria-pressed="${showP}"><i style="background:var(--c13);border-radius:50%"></i>Puntos de luz</button>
-        <button class="seg" data-capa="registros" aria-pressed="${showR}"><i style="border:2px solid var(--box)"></i>Registros</button>
-        ${SIS_KEYS.filter(k => sysUsed.has(k)).map(k => `<button class="seg" data-capa="${k}" aria-pressed="${capas.has(k)}"><i style="background:${SISTEMAS[k].color}"></i>${esc(SISTEMAS[k].corto)}</button>`).join('')}
+        ${hayE ? `<button class="seg" data-capa="puntos" aria-pressed="${showP}"><i style="background:var(--c13);border-radius:50%"></i>Puntos</button>
+        <button class="seg" data-capa="registros" aria-pressed="${showR}"><i style="border:2px solid var(--box)"></i>Registros</button>` : ''}
+        ${capasI.map(i => `<button class="seg" data-capa="i:${esc(i.nombre)}" aria-pressed="${ver(i.nombre)}"><i style="background:${SISTEMAS[i.clase].color}"></i>${esc(i.nombre)}</button>`).join('')}
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" id="zoom">${zoom ? 'Ajustar' : 'Ampliar ×2'}</button><button class="btn" id="addk">+ Registro</button><button class="btn" id="addp">+ Punto de luz</button><button class="btn primary" id="adde">+ Elemento</button></div></div>
-    ${showP && used.length ? `<div class="filters">${used.map(pos => `<button class="fchip" aria-pressed="${filt === pos}" data-f="${esc(pos)}"><span class="dot" style="background:${col(pos)}">${esc(short(pos))}</span>${esc(pos || 'Sin asignar')} <small>${esc(circDesc(pos))}</small></button>`).join('')}</div>` : ''}
-    <div class="planbox" id="planbox"><div class="plan${zoom ? ' z2' : ''}${placing ? ' placing' : ''}" id="plan">${pl && pl.plano ? `<img id="planimg" alt="Plano ${esc(pl.nombre.toLowerCase())}" draggable="false"${planUrls[planta] ? ` src="${planUrls[planta]}"` : ''}>` : `<div class="noplan">Esta planta no tiene imagen de plano. Puedes marcar igualmente, o elegir una en Ajustes.</div>`}
-      <svg class="links" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${[...pairs].map(s => { const [a, b] = s.split('|').map(caja); return `<line class="caja" x1="${a.x * 1000}" y1="${a.y * 1000}" x2="${b.x * 1000}" y2="${b.y * 1000}"/>`; }).join('')}${lines}</svg>
-      ${pts.map(p => `<button class="mk${filt && p.circuito !== filt ? ' dim' : ''}${p.id === selId ? ' sel' : ''}" data-id="${esc(p.id)}" style="left:${(+p.x || .5) * 100}%;top:${(+p.y || .5) * 100}%;background:${col(p.circuito)}" title="${esc((p.circuito || 'Sin asignar') + ' · ' + p.estancia)}" aria-label="${esc((p.circuito || 'Sin asignar') + ', ' + p.estancia)}">${esc(short(p.circuito))}</button>`).join('')}
-      ${kp.map(k => { const s = boxState(k.codigo); return `<button class="rb${s.unk ? ' has-unk' : s.dud ? ' has-dud' : ''}${k.codigo === selId ? ' sel' : ''}" data-k="${esc(k.codigo)}" style="left:${k.x * 100}%;top:${k.y * 100}%" aria-label="Registro ${esc(k.codigo)}${s.unk ? `, ${s.unk} sin identificar` : ''}">${esc(tag(k.codigo))}${s.unk ? `<span class="bdg">${s.unk}</span>` : ''}</button>`; }).join('')}
-      ${ep.map(e => { const a = aviso(e); return `<button class="el${e.id === selId ? ' sel' : ''}" data-e="${esc(e.id)}" style="--sc:${sis(e.sistema).color};left:${e.x * 100}%;top:${e.y * 100}%" title="${esc(nombreEl(e) + (e.estancia ? ' · ' + e.estancia : ''))}" aria-label="${esc(sis(e.sistema).corto + ': ' + nombreEl(e))}">${esc(icono(e))}${a ? `<span class="bdg${a.cls === 'pronto' || a.cls === 'revisar' ? ' amb' : ''}">!</span>` : ''}</button>`; }).join('')}
+      <div class="layers"><button class="btn" id="zoom">${zoom ? 'Ajustar' : 'Ampliar ×2'}</button>${hayE ? '<button class="btn" id="addk">+ Registro</button><button class="btn" id="addp">+ Punto</button>' : ''}<button class="btn primary" id="adde">+ Elemento</button></div></div>
+    ${showP && used.length ? `<div class="filters">${used.map(c => { const [i, pos] = [c.slice(0, c.lastIndexOf('|')), c.slice(c.lastIndexOf('|') + 1)], x = circ(pos, i); return `<button class="fchip" aria-pressed="${filt === c || (!!pos && filt === pos)}" data-f="${esc(c)}"><span class="dot" style="background:${col(pos)}">${esc(short(pos))}</span>${esc(pos || 'Sin asignar')} <small>${esc(x ? x.desc : 'Sin asignar')}${varias ? ' · ' + esc(i) : ''}</small></button>`; }).join('')}</div>` : ''}
+    <div class="planbox" id="planbox"><div class="plan${zoom ? ' z2' : ''}${placing ? ' placing' : ''}" id="plan">${pl.plano ? `<img id="planimg" alt="Plano ${esc(pl.nombre.toLowerCase())}" draggable="false"${urls[pl.plano] ? ` src="${urls[pl.plano]}"` : ''}>` : '<div class="noplan">Esta planta no tiene imagen de plano. Puedes marcar igualmente, o elegir una en Ajustes.</div>'}
+      <svg class="links" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">${[...pares.values()].map(([a, b]) => lin(a, b, 'class="caja"')).join('')}${lines}</svg>
+      ${pts.filter(placed).map(p => `<button class="mk t-${esc(norm(p.tipo).replace(/[^a-z]/g, ''))}${fk(p) ? '' : ' dim'}${p.id === selId ? ' sel' : ''}" data-id="${esc(p.id)}" style="left:${p.x * 100}%;top:${p.y * 100}%;background:${col(p.circuito)}" title="${esc([p.tipo, p.circuito || 'Sin asignar', p.estancia].filter(Boolean).join(' · '))}" aria-label="${esc([p.tipo, p.circuito || 'Sin asignar', p.estancia].filter(Boolean).join(', '))}">${esc(short(p.circuito))}</button>`).join('')}
+      ${kp.map(k => { const s = boxState(k.codigo); return `<button class="rb${s.unk ? ' has-unk' : s.dud ? ' has-dud' : ''}${k.codigo === selId ? ' sel' : ''}${k.codigo === abierto ? ' ab' : abLinks.includes(k.codigo) ? ' abl' : ''}" data-k="${esc(k.codigo)}" style="left:${k.x * 100}%;top:${k.y * 100}%" aria-label="Registro ${esc(k.codigo)}${s.unk ? `, ${s.unk} sin identificar` : ''}">${esc(tag(k.codigo))}${s.unk ? `<span class="bdg">${s.unk}</span>` : ''}</button>`; }).join('')}
+      ${ep.map(e => { const a = aviso(e); return `<button class="el${e.id === selId ? ' sel' : ''}" data-e="${esc(e.id)}" style="--sc:${sisI(e.inst).color};left:${e.x * 100}%;top:${e.y * 100}%" title="${esc(e.nombre + (e.estancia ? ' · ' + e.estancia : ''))}" aria-label="${esc(e.inst + ': ' + e.nombre)}">${esc(icono(e))}${a ? `<span class="bdg${a.cls === 'pronto' || a.cls === 'revisar' ? ' amb' : ''}">!</span>` : ''}</button>`; }).join('')}
     </div></div>
-    ${unplaced.length ? `<div class="tray">Sin ubicar en el plano: ${unplaced.map(u => u.k ? `<button class="btn" data-k="${esc(u.k.codigo)}">${esc(u.k.codigo)}</button>` : `<button class="btn" data-e="${esc(u.e.id)}">${esc(icono(u.e) + ' ' + nombreEl(u.e))}</button>`).join('')}</div>` : ''}
-    <p class="hint">${showR ? 'Registros: recuadro rojo = tiene conductores sin identificar (el número dice cuántos). Ámbar = alguno dudoso. ' : ''}${ep.length ? 'Elementos: «!» rojo = averiado o revisión vencida; ámbar = por revisar o revisión próxima. Líneas de color = conexiones entre elementos (discontinua = retorno). ' : ''}${pl && pl.nota && showP ? esc(pl.nota) : ''}</p>
-    ${Object.keys(rooms).length ? `<div class="rooms">${Object.keys(rooms).sort((a, b) => a.localeCompare(b, 'es')).map(r => `<button class="room" data-room="${esc(r)}"><b>${esc(r || 'Sin estancia')}</b><span class="dots">${rooms[r].p.map(p => `<span style="background:${col(p.circuito)}">${esc(p.circuito || '?')}</span>`).join('')}${rooms[r].e.map(e => `<em title="${esc(nombreEl(e))}">${esc(icono(e))}</em>`).join('')}</span></button>`).join('')}</div>` : ''}`;
+    ${unplaced.length ? `<div class="tray">Sin ubicar en el plano: ${unplaced.map(u => u.k ? `<button class="btn" data-k="${esc(u.k.codigo)}">${esc(u.k.codigo)}</button>` : u.p ? `<button class="btn" data-id="${esc(u.p.id)}">${esc(u.p.estancia || 'Punto')} ${esc(u.p.circuito)}</button>` : `<button class="btn" data-e="${esc(u.e.id)}">${esc(icono(u.e) + ' ' + u.e.nombre)}</button>`).join('')}</div>` : ''}
+    <p class="hint">${showP && pts.length ? 'Puntos: redondo = luz o sin especificar, cuadrado = enchufe, gota = interruptor. ' : ''}${showR && ks.length ? 'Registros: recuadro rojo = tiene conductores sin identificar (el número dice cuántos). Ámbar = alguno dudoso. ' : ''}${ep.length ? 'Elementos: «!» rojo = averiado o revisión vencida; ámbar = por revisar o revisión próxima. Líneas de color = conexiones. ' : ''}</p>
+    ${pl.nota ? mdHTML(pl.nota) : ''}
+    ${Object.keys(rooms).length ? `<div class="rooms">${Object.keys(rooms).sort(cmp).map(r => `<button class="room" data-room="${esc(r)}"><b>${esc(r || 'Sin estancia')}</b><span class="dots">${rooms[r].p.map(p => `<span style="background:${col(p.circuito)}">${esc(p.circuito || '?')}</span>`).join('')}${rooms[r].e.map(e => `<em title="${esc(e.nombre)}">${esc(icono(e))}</em>`).join('')}</span></button>`).join('')}</div>` : ''}`;
 
-    if (pl && pl.plano && !planUrls[planta]) { const id = planta; planUrl(id).then(u => { const i = $('#planimg'); if (u && i && id === planta) i.src = u; }); }
+    if (pl.plano && !urls[pl.plano]) url(pl.plano).then(u => { const i = $('#planimg'); if (i && pl.nombre === planta) i.src = u; }).catch(() => setStatus(`No encuentro el plano «${pl.plano}» en la carpeta. Cámbialo en Ajustes.`, true));
     $('#zoom').onclick = () => { zoom = !zoom; ls('hm.zoom', zoom ? '1' : '0'); renderPlan(v); };
-    $('#addp').onclick = () => { capas.add('puntos'); saveCapas(); placing = { kind: 'punto', new: true }; renderPlan(v); };
-    $('#addk').onclick = () => openCaja({ planta, x: null, y: null });
-    $('#adde').onclick = () => { placing = { kind: 'el', new: true }; renderPlan(v); };
-    if (placing) $('#cancelplace').onclick = () => { placing = null; renderPlan(v); };
-    v.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { planta = b.dataset.pl; ls('hm.planta', planta); filt = ''; selId = null; renderPlan(v); });
-    v.querySelectorAll('[data-capa]').forEach(b => b.onclick = () => { const k = b.dataset.capa; capas.has(k) ? capas.delete(k) : capas.add(k); saveCapas(); renderPlan(v); });
-    v.querySelectorAll('.fchip').forEach(b => b.onclick = () => { filt = filt === b.dataset.f ? '' : b.dataset.f; renderPlan(v); });
-    v.querySelectorAll('.mk').forEach(b => b.onclick = ev => { if (placing) return; ev.stopPropagation(); const p = puntos().find(x => x.id === b.dataset.id); selId = p.id; openPunto({ ...p }, p.id); });
-    v.querySelectorAll('[data-k]').forEach(b => b.onclick = ev => { if (placing) return; ev.stopPropagation(); selId = b.dataset.k; openBox(b.dataset.k); });
-    v.querySelectorAll('[data-e]').forEach(b => b.onclick = ev => { if (placing) return; ev.stopPropagation(); selId = b.dataset.e; openEl({ ...elem(b.dataset.e) }, b.dataset.e); });
+    const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+    on('#addp', () => { muestra('puntos'); muestra('i:' + instE); placing = { kind: 'punto', new: true }; renderPlan(v); });
+    on('#addk', () => openCaja({ planta, inst: instE, x: null, y: null }));
+    on('#adde', () => { if (!insts().length) return openInst(); placing = { kind: 'el', new: true }; renderPlan(v); });
+    on('#cancelplace', () => { const b = placing.back; placing = null; b ? go('abierto') : renderPlan(v); });
+    on('#cancelpick', () => { pickMode = false; go('abierto'); });
+    v.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { planta = b.dataset.pl; lsc('planta', planta); filt = ''; selId = null; renderPlan(v); });
+    v.querySelectorAll('[data-capa]').forEach(b => b.onclick = () => { const k = b.dataset.capa; ocultas.has(k) ? ocultas.delete(k) : ocultas.add(k); saveOcultas(); renderPlan(v); });
+    v.querySelectorAll('.fchip').forEach(b => b.onclick = () => { filt = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.f; renderPlan(v); });
+    v.querySelectorAll('[data-id]').forEach(b => b.onclick = ev => { if (placing) return; ev.stopPropagation(); const p = puntos().find(x => x.id === b.dataset.id); selId = p.id; openPunto({ ...p }, p.id); });
+    v.querySelectorAll('[data-k]').forEach(b => b.onclick = ev => { if (placing) return; ev.stopPropagation(); if (pickMode) { pickMode = false; setAbierto(b.dataset.k); go('abierto'); return; } selId = b.dataset.k; openBox(b.dataset.k); });
+    v.querySelectorAll('[data-e]').forEach(b => b.onclick = ev => { if (placing) return; ev.stopPropagation(); selId = b.dataset.e; abreEl(b.dataset.e); });
     v.querySelectorAll('.room').forEach(b => b.onclick = () => {
       const r = rooms[b.dataset.room]; const ids = r.p.map(p => p.id).concat(r.e.map(e => e.id));
       v.querySelectorAll('.mk,.el').forEach(m => m.classList.toggle('hit', ids.includes(m.dataset.id || m.dataset.e)));
@@ -475,511 +789,823 @@ button.k[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 1px var(--
     if (selId) { const m = v.querySelector('.rb.sel,.mk.sel,.el.sel'); m && setTimeout(() => m.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }), 80); }
     $('#plan').addEventListener('click', ev => {
       if (!placing) return;
-      const r = $('#plan').getBoundingClientRect();
-      const x = Math.round(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * 1000) / 1000, y = Math.round(Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) * 1000) / 1000;
-      const p = placing; placing = null;
-      if (p.kind === 'caja') { const k = cajas().find(z => z.id === p.id); if (k) { Object.assign(k, { x, y, planta }); save(); } selId = p.code; renderPlan(v); return; }
-      if (p.kind === 'el') {
-        if (p.new) { renderPlan(v); openEl({ planta, x, y, sistema: ls('hm.sistema') || 'calefaccion', estado: 'ok' }); }
-        else { const e = elem(p.id); if (e) { Object.assign(e, { x, y, planta }); save(); } selId = p.id; renderPlan(v); }
-        return;
-      }
-      if (p.new) { renderPlan(v); openPunto({ planta, circuito: filt || '', x, y }); }
-      else { const d = { ...p.data, x, y }; renderPlan(v); openPunto(d, p.id); }
+      const r = $('#plan').getBoundingClientRect(), pc = (a, b, c) => Math.round(Math.min(1, Math.max(0, (a - b) / c)) * 1000) / 1000;
+      const x = pc(ev.clientX, r.left, r.width), y = pc(ev.clientY, r.top, r.height), p = placing; placing = null;
+      if (p.kind === 'punto') { renderPlan(v); return p.new ? openPunto({ planta, inst: instE, circuito: filt ? filt.split('|').pop() : '', x, y }) : openPunto({ ...p.data, x, y, planta }, p.id); }
+      if (p.new) { renderPlan(v); return openEl({ planta, x, y, inst: ultInst(), estado: 'ok' }); }
+      write(p.kind === 'caja' ? 'cajas' : 'elementos', p.id, { x, y, planta }, () => { }, 'movido');
+      selId = p.kind === 'caja' ? p.code : p.id;
+      p.back ? go('abierto') : renderPlan(v);
     });
+  }
+  const ultInst = () => (instFilt && instDe(instFilt) || instDe(lsc('inst')) || insts().find(i => i.clase !== 'electrico') || insts()[0] || {}).nombre;
+  function coloca(kind, r, back) {
+    pickMode = false; quita(); muestra('i:' + r.inst); if (kind === 'caja') muestra('registros'); if (plantaDe(r.planta)) planta = r.planta;
+    view = 'plano'; lsc('view', view); lsc('planta', planta); placing = { kind, id: r.id, code: r.codigo, back: !!back }; marca(); render(); window.scrollTo(0, 0);
   }
 
   /* ---------- Sin resolver ---------- */
   function renderPend(v) {
     const nu = conds().filter(n => n.estado === 'desconocido').length, nd = conds().filter(n => n.estado === 'dudoso').length;
     const want = pendFilt === 'sin' ? ['desconocido'] : ['desconocido', 'dudoso'];
-    const list = conds().filter(n => want.includes(n.estado));
-    const byFloor = {}; list.forEach(n => { const k = caja(n.caja); const f = k ? k.planta : ''; ((byFloor[f] = byFloor[f] || {})[n.caja] = (byFloor[f][n.caja] || [])).push(n); });
-    const dudosos = circuitos().filter(c => c.dudoso);
+    const byFloor = {}; conds().filter(n => want.includes(n.estado)).forEach(n => { const k = caja(n.caja), f = k && plantaDe(k.planta) ? k.planta : ''; byFloor[f] = byFloor[f] || {}; (byFloor[f][n.caja] = byFloor[f][n.caja] || []).push(n); });
+    const dudosos = casa.circuitos.filter(c => c.dudoso).sort((a, b) => cmp(a.pos, b.pos));
     v.innerHTML = `<div class="sum"><div class="k unk"><b>${nu}</b><span>sin identificar</span></div><div class="k dud"><b>${nd}</b><span>dudosos</span></div><div class="k"><b>${conds().length}</b><span>conductores anotados</span></div><div class="k"><b>${cajas().length}</b><span>registros</span></div></div>
     <div class="layers" style="margin-bottom:12px"><button class="seg" data-pf="sin" aria-pressed="${pendFilt === 'sin'}">Solo sin identificar</button><button class="seg" data-pf="todo" aria-pressed="${pendFilt === 'todo'}">Sin identificar + dudosos</button></div>
     ${dudosos.length ? `<div class="grp"><h3>Posiciones del cuadro por verificar</h3>${dudosos.map(c => `<button class="cond" data-circ="${esc(c.id)}"><span class="top"><span class="st dudoso">por verificar</span><b style="font-family:var(--mono)">${esc(c.pos)}</b><span>${esc(c.desc || '—')}</span></span></button>`).join('')}</div>` : ''}
-    ${plantas().map(p => p.id).concat(['']).filter(f => byFloor[f]).map(f => `<div class="grp"><h3>${esc(plantaNombre(f))}</h3>${Object.keys(byFloor[f]).sort().map(code => `<div class="pend"><header><b>${esc(code)}</b><button class="linkto" data-open="${esc(code)}">Ver en el plano →</button></header>${byFloor[f][code].map(condHTML).join('')}</div>`).join('')}</div>`).join('') || '<p class="status">No queda ningún conductor por identificar.</p>'}`;
+    ${plantas().map(p => p.nombre).concat(['']).filter(f => byFloor[f]).map(f => `<div class="grp"><h3>${esc(f || 'Sin planta')}</h3>${Object.keys(byFloor[f]).sort(cmp).map(code => `<div class="pend"><header><b>${esc(code)}</b><button class="linkto" data-open="${esc(code)}">Trabajar en él →</button></header>${byFloor[f][code].map(condHTML).join('')}</div>`).join('')}</div>`).join('') || '<p class="status">No queda ningún conductor por identificar.</p>'}`;
     v.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { pendFilt = b.dataset.pf; renderPend(v); });
-    v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const k = caja(b.dataset.open); capas.add('registros'); saveCapas(); go('plano', { planta: k ? k.planta : planta, sel: b.dataset.open }); });
-    v.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const n = conds().find(x => x.id === b.dataset.c); openCond({ ...n }, n.id); });
-    v.querySelectorAll('[data-circ]').forEach(b => b.onclick = () => { const c = circuitos().find(x => x.id === b.dataset.circ); openCirc({ ...c }, c.id); });
+    v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { setAbierto(b.dataset.open); go('abierto'); });
+    v.querySelectorAll('[data-c]').forEach(b => b.onclick = () => abreCond(b.dataset.c));
+    v.querySelectorAll('[data-circ]').forEach(b => b.onclick = () => { const c = casa.circuitos.find(x => x.id === b.dataset.circ); openCirc({ ...c }, c.id); });
+  }
+  const stHTML = n => `<span class="st ${esc(n.estado)}">${esc(n.estado === 'desconocido' ? 'sin identificar' : n.estado)}</span>${n.tipo ? `<span class="ty">${esc(n.tipo)}</span>` : ''}`;
+  const rutaHTML = n => `${n.recorrido ? `<span class="route">${esc(n.recorrido)}</span>` : ''}${n.notas ? `<span class="hint">${esc(n.notas)}</span>` : ''}`;
+  function condHTML(n) { return `<button class="cond" data-c="${esc(n.id)}"><span class="top">${stHTML(n)}${n.circuito ? `<span class="ty">${esc(n.circuito)}</span>` : ''}<span>${esc(n.funcion || '—')}</span></span>${rutaHTML(n)}</button>`; }
+  const abreCond = (id, o) => { const n = conds().find(x => x.id === id); if (n) openCond({ ...n }, id, o); };
+
+  /* ---------- Registro abierto ---------- */
+  function setAbierto(code) { abierto = code || ''; lsc('abierto', abierto); if (code) { recent = [code, ...recent.filter(c => c !== code)].slice(0, 6); lsc('recent', JSON.stringify(recent)); } }
+  // conexiones de una caja, en ambos sentidos, agrupadas por la otra caja
+  function linksOf(code) {
+    const m = {};
+    conds().forEach(n => {
+      if (n.caja === code && n.enlace && n.enlace !== code) (m[n.enlace] = m[n.enlace] || []).push({ n, dir: 'sale' });
+      else if (n.enlace === code && n.caja !== code) (m[n.caja] = m[n.caja] || []).push({ n, dir: 'llega' });
+    });
+    return m;
+  }
+  function bfs(from) {
+    const g = {}, add = (a, b) => (g[a] = g[a] || new Set()).add(b); conds().forEach(n => { if (n.enlace && n.enlace !== n.caja) { add(n.caja, n.enlace); add(n.enlace, n.caja); } });
+    const dist = { [from]: 0 }, par = {}, cola = [from];
+    while (cola.length) { const a = cola.shift(); (g[a] || []).forEach(b => { if (!(b in dist)) { dist[b] = dist[a] + 1; par[b] = a; cola.push(b); } }); }
+    return { dist, par };
+  }
+  function camino(from, to) { const { par, dist } = bfs(from); if (!(to in dist)) return null; const p = [to]; while (p[0] !== from) p.unshift(par[p[0]]); return p; }
+  const floorOf = c => { const k = caja(c); return k ? k.planta : ''; };
+  const boxBtn = (c, attr, on) => { const k = caja(c), s = boxState(c); return `<button class="kbox${s.unk ? ' has-unk' : ''}${on ? ' on' : ''}" ${attr}="${esc(c)}"><b>${esc(c)}</b><small>${esc(k ? k.planta : '')}${k && k.ubicacion ? ' · ' + esc(k.ubicacion) : ''}</small>${s.unk ? `<span class="bdg">${s.unk}</span>` : ''}</button>`; };
+
+  function renderAbierto(v) {
+    const k = abierto && caja(abierto);
+    if (!k) {
+      const qq = norm(pickQ), rec = recent.filter(caja);
+      const list = cajas().filter(x => !qq || norm(x.codigo + ' ' + x.ubicacion + ' ' + x.planta).includes(qq));
+      const grupos = plantas().map(p => p.nombre).concat(['']);
+      v.innerHTML = `<div class="openhead"><h2>¿Qué registro tienes abierto?</h2><p class="hint">Elígelo y lo dejo fijado mientras trabajas. Desde ahí apuntas notas y fotos, y enlazas cada tubo con el registro al que llega.</p></div>
+      <div class="bar"><input id="pq" type="search" placeholder="Buscar: HS-C4, garaje, ropero…" aria-label="Buscar registro" value="${esc(pickQ)}">${plantas().length ? '<button class="btn" id="onplan">Elegir en el plano</button>' : ''}<button class="btn primary" id="newk">Es uno nuevo</button></div>
+      ${rec.length && !qq ? `<div class="grp"><h3>Últimos abiertos</h3><div class="kgrid">${rec.map(c => boxBtn(c, 'data-pick')).join('')}</div></div>` : ''}
+      ${grupos.map(f => { const ks = list.filter(x => (plantaDe(x.planta) ? x.planta : '') === f).sort((a, b) => cmp(a.codigo, b.codigo)); return ks.length ? `<div class="grp"><h3>${esc(f || 'Sin planta')}</h3><div class="kgrid">${ks.map(x => boxBtn(x.codigo, 'data-pick')).join('')}</div></div>` : ''; }).join('') || '<p class="status">Ningún registro coincide. Pulsa «Es uno nuevo» para darlo de alta.</p>'}`;
+      $('#pq').addEventListener('input', () => keepFocus('pq', () => { pickQ = $('#pq').value; renderAbierto(v); }));
+      v.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { setAbierto(b.dataset.pick); pickQ = ''; render(); window.scrollTo(0, 0); });
+      const op = $('#onplan'); if (op) op.onclick = () => { pickMode = true; muestra('registros'); go('plano', { planta: rec.length ? floorOf(rec[0]) : planta }); };
+      $('#newk').onclick = () => openCaja({ planta: rec.length ? floorOf(rec[0]) : planta, inst: instE, x: null, y: null }, null, true);
+      return;
+    }
+    const links = linksOf(k.codigo), free = condsOf(k.codigo).filter(n => !n.enlace || !caja(n.enlace)), s = boxState(k.codigo);
+    const { dist } = bfs(k.codigo), reach = Object.keys(dist).filter(c => c !== k.codigo && caja(c));
+    const others = cajas().map(x => x.codigo).filter(c => c !== k.codigo).sort(cmp);
+    const p = routeTo && caja(routeTo) && routeTo !== k.codigo ? camino(k.codigo, routeTo) : null;
+    v.innerHTML = `<div class="openhead">
+      <div class="ohrow"><div><span class="hint">Registro abierto</span><h2 class="code">${esc(k.codigo)}</h2><p class="hint" style="margin:0">${esc(plantaNombre(k.planta))}${k.ubicacion ? ' · ' + esc(k.ubicacion) : ''}${placed(k) ? '' : ' · <b>sin ubicar en el plano</b>'}</p></div>
+      <div class="ohbtns">${plantas().length ? `<button class="btn${placed(k) ? '' : ' primary'}" id="placek">${placed(k) ? 'Mover en el plano' : 'Colocar en el plano'}</button>` : ''}<button class="btn" id="chg">Cambiar</button>${placed(k) ? '<button class="btn" id="seeplan">Ver en el plano</button>' : ''}<button class="btn" id="editk2">Editar</button><button class="btn" id="closek">Cerrar</button></div></div>
+      ${k.aviso ? `<div class="aviso">⚠ ${esc(k.aviso)}</div>` : ''}
+      <p class="hint" style="margin:6px 0 0">${Object.keys(links).length} registros enlazados · ${s.n} conductores${s.unk ? ` · <b style="color:var(--unk)">${s.unk} sin identificar</b>` : ''}</p>
+    </div>
+    <div class="bigbar"><button class="btn primary big" id="link">+ Enlazar un tubo con otro registro</button><button class="btn big" id="addn2">+ Conductor sin enlace</button></div>
+    <div class="grp"><h3>Notas de ${esc(k.codigo)}</h3>${k.notas ? mdHTML(k.notas) : '<p class="hint" style="margin:0">Sin notas.</p>'}<button class="linkto" id="ednotas">${k.notas ? 'Editar notas' : '+ Escribir notas'}</button></div>
+    <div class="grp"><h3>Fotos de ${esc(k.codigo)}</h3><div class="fotos" id="fotos"></div></div>
+    <div class="grp"><h3>Enlazado con</h3>${Object.keys(links).sort(cmp).map(c => { const o = caja(c); return `<div class="pend lnk"><header><span><b>${esc(c)}</b> <span class="hint">${esc(o ? plantaNombre(o.planta) : 'registro no dado de alta')}${o && o.planta !== k.planta ? ' · otra planta' : ''}</span></span>${o ? `<button class="btn" data-follow="${esc(c)}">Ir a ${esc(c)} →</button>` : ''}</header>${links[c].map(({ n, dir }) => `<button class="cond" data-c="${esc(n.id)}"><span class="top"><span class="dir">${dir === 'sale' ? 'sale hacia' : 'llega desde'}</span>${stHTML(n)}<span>${esc(n.funcion || '—')}</span></span>${rutaHTML(n)}</button>`).join('')}</div>`; }).join('') || '<p class="status">Todavía no hay enlaces. Pulsa «Enlazar un tubo con otro registro».</p>'}</div>
+    ${free.length ? `<div class="grp"><h3>Conductores de esta caja sin enlazar</h3><div class="pend">${free.map(n => `<div class="frow">${condHTML(n)}<button class="btn" data-linkc="${esc(n.id)}">Enlazar</button></div>`).join('')}</div></div>` : ''}
+    <div class="grp"><h3>Ruta hasta otro registro</h3>
+      <div class="field"><label for="route">Destino</label><select id="route"><option value="">— elige un registro —</option>${opts(others, routeTo)}</select></div>
+      ${routeTo && caja(routeTo) && routeTo !== k.codigo ? (p ? `<div class="chain">${p.map((c, i) => `${i ? '<span class="arr">→</span>' : ''}<button class="kchip${i ? '' : ' here'}" data-follow="${esc(c)}">${esc(c)}<small>${esc(floorOf(c))}</small></button>`).join('')}</div><p class="hint">${p.length - 1} salto${p.length > 2 ? 's' : ''}. Toca un registro para abrirlo.</p>` : `<p class="status err">No hay cadena de enlaces conocida entre ${esc(k.codigo)} y ${esc(routeTo)}. Es un hueco por documentar.</p>`) : ''}
+    </div>
+    ${reach.length ? `<div class="grp"><h3>Todo lo conectado con ${esc(k.codigo)}</h3><div class="kgrid">${reach.sort((a, b) => dist[a] - dist[b] || cmp(a, b)).map(c => `<button class="kbox" data-follow="${esc(c)}"><b>${esc(c)}</b><small>${esc(floorOf(c))} · ${dist[c]} salto${dist[c] > 1 ? 's' : ''}</small></button>`).join('')}</div></div>` : ''}`;
+    const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+    on('#chg', () => { setAbierto(''); render(); });
+    on('#closek', () => { setAbierto(''); go('cuadro'); });
+    on('#placek', () => coloca('caja', k, true));
+    on('#seeplan', () => { muestra('registros'); muestra('i:' + k.inst); go('plano', { planta: k.planta, sel: k.codigo }); });
+    on('#editk2', () => openCaja({ ...k }, k.id, false, true)); on('#ednotas', () => { openCaja({ ...k }, k.id, false, true); $('#f-notas').focus(); });
+    on('#link', () => openLink({}));
+    on('#addn2', () => openCond({ caja: k.codigo, estado: 'desconocido', orden: nextOrden(k.codigo) }, null, true));
+    $('#route').onchange = e => { routeTo = e.target.value; renderAbierto(v); };
+    fotosWidget($('#fotos'), (k.fotos || []).map(f => ({ ...f })), k.codigo, l => write('cajas', k.id, { fotos: l.map(f => ({ ...f })) }, () => { }, 'fotos'));
+    v.querySelectorAll('[data-follow]').forEach(b => b.onclick = () => { setAbierto(b.dataset.follow); if (routeTo === b.dataset.follow) routeTo = ''; render(); window.scrollTo(0, 0); });
+    v.querySelectorAll('.cond').forEach(b => b.onclick = () => abreCond(b.dataset.c, true));
+    v.querySelectorAll('[data-linkc]').forEach(b => b.onclick = () => openLink({ cond: conds().find(x => x.id === b.dataset.linkc) }));
   }
 
-  function condHTML(n) {
-    return `<button class="cond" data-c="${esc(n.id)}"><span class="top"><span class="st ${esc(n.estado)}">${esc(n.estado === 'desconocido' ? 'sin identificar' : n.estado)}</span>${n.tipo ? `<span class="ty">${esc(n.tipo)}</span>` : ''}${n.circuito ? `<span class="ty">${esc(n.circuito)}</span>` : ''}<span>${esc(n.funcion || '—')}</span></span>${n.recorrido ? `<span class="route">${esc(n.recorrido)}</span>` : ''}</button>`;
+  // Formulario rápido de enlace: toma aquí → registro destino (existente o nuevo) → toma allí
+  function openLink(o) {
+    const k = caja(abierto); if (!k) return;
+    const n = o.cond || null;
+    const st = { side: '', num: '', dest: '', dside: '', dnum: '', tipo: n ? n.tipo : '', estado: n ? n.estado : 'conocido', nuevo: false, q: '', fun: n ? n.funcion : '', pl: k.planta };
+    const draw = () => {
+      const qq = norm(st.q);
+      const rec = recent.filter(c => c !== k.codigo && caja(c));
+      const show = qq ? cajas().filter(x => x !== k && norm(x.codigo + ' ' + x.ubicacion + ' ' + x.planta).includes(qq)).map(x => x.codigo).sort(cmp).slice(0, 24) : [...new Set([...rec, ...Object.keys(linksOf(k.codigo)).filter(caja), ...cajas().filter(x => x !== k && x.planta === k.planta).map(x => x.codigo).sort(cmp)])].slice(0, 9);
+      const chips = (arr, campo) => `<div class="layers">${arr.map(([v, l]) => `<button class="seg${campo.endsWith('num') ? ' num' : ''}" data-st="${campo}" data-v="${esc(v)}" aria-pressed="${st[campo] === v}">${esc(l)}</button>`).join('')}</div>`;
+      const nums = [1, 2, 3, 4, 5, 6, 7, 8].map(i => [String(i), String(i)]);
+      const here = k.codigo + (st.side ? '-' + st.side + st.num : ''), there = st.dest ? st.dest + (st.dside ? '-' + st.dside + st.dnum : '') : '¿?';
+      sheet(`<h2>Enlazar desde ${esc(k.codigo)}</h2>
+        ${n ? `<p class="hint" style="margin:0">Conductor: ${esc(n.funcion || n.recorrido || '—')}</p>` : ''}
+        <div class="field"><label>1 · Tubo en esta caja</label>${chips(SIDES, 'side')}${chips(nums, 'num')}</div>
+        <div class="field"><label for="dq">2 · Llega a</label>
+          ${st.nuevo ? `<div class="grid2"><input id="nk-cod" placeholder="Código nuevo, p. ej. GR-C2" value="${esc(st.dest)}"><select id="nk-pl">${opts(plantas().map(p => p.nombre), st.pl)}</select></div><button class="linkto" id="back-ex">← Elegir uno existente</button>`
+          : `<input id="dq" type="search" placeholder="Buscar registro destino…" value="${esc(st.q)}"><div class="kgrid tight">${show.map(c => boxBtn(c, 'data-dest', c === st.dest)).join('')}</div><button class="linkto" id="go-new">+ Es un registro que aún no está dado de alta</button>`}
+        </div>
+        ${st.dest || st.nuevo ? `<div class="field"><label>3 · Tubo en el destino (si lo sabes)</label>${chips(SIDES, 'dside')}${chips(nums, 'dnum')}</div>` : ''}
+        <div class="field"><label>Qué lleva</label>${chips(CTIPOS.map(t => [t, t]), 'tipo')}</div>
+        <div class="field"><label>Seguridad del dato</label>${chips([['conocido', 'Comprobado'], ['dudoso', 'Dudoso'], ['desconocido', 'Sin identificar']], 'estado')}</div>
+        <div class="field"><label for="l-fun">Qué es (opcional)</label><input id="l-fun" value="${esc(st.fun)}" placeholder="Luces garaje, 2 cables de TV…"></div>
+        <p class="route" style="margin:0">${esc(here)} → ${esc(there)}</p>${actions(null)}`, true);
+      const keep = () => { st.fun = $('#l-fun').value; const c = $('#nk-cod'); if (c) { st.dest = c.value.trim().toUpperCase(); st.pl = $('#nk-pl').value; } };
+      const re = () => { const y = $('.sheet').scrollTop; keep(); draw(); $('.sheet').scrollTop = y; };
+      document.querySelectorAll('.sheet [data-st]').forEach(b => b.onclick = () => { const c = b.dataset.st; st[c] = st[c] === b.dataset.v && c !== 'estado' ? '' : b.dataset.v; re(); });
+      document.querySelectorAll('.sheet [data-dest]').forEach(b => b.onclick = () => { st.dest = b.dataset.dest; re(); });
+      const dq = $('#dq'); if (dq) dq.addEventListener('input', () => keepFocus('dq', () => { st.q = dq.value; re(); }));
+      const gn = $('#go-new'); if (gn) gn.onclick = () => { re(); st.nuevo = true; st.dest = ''; draw(); $('#nk-cod').focus(); };
+      const be = $('#back-ex'); if (be) be.onclick = () => { keep(); st.nuevo = false; st.dest = ''; draw(); };
+      $('#save').onclick = () => {
+        keep();
+        if (!st.dest) return msg('Elige el registro al que llega el tubo.');
+        if (st.dest === k.codigo) return msg('El destino no puede ser el mismo registro.');
+        if (st.nuevo && !caja(st.dest)) {
+          const mal = malNombre(st.dest); if (mal) return msg(esc(mal));
+          write('cajas', null, { codigo: st.dest, inst: k.inst, planta: st.pl || '', ubicacion: '', aviso: '', notas: `Dado de alta al enlazar desde [[${k.codigo}]]`, fotos: [], x: null, y: null }, () => { });
+        }
+        const a = k.codigo + (st.side ? '-' + st.side + st.num : ''), b = st.dest + (st.dside ? '-' + st.dside + st.dnum : '');
+        if (n) write('conductores', n.id, { enlace: st.dest, tipo: st.tipo, estado: st.estado, funcion: st.fun.trim(), recorrido: n.recorrido ? n.recorrido + ' → ' + b : a + ' → ' + b }, () => { }, 'enlace');
+        else write('conductores', null, { caja: k.codigo, orden: nextOrden(k.codigo), funcion: st.fun.trim(), recorrido: a + ' → ' + b, estado: st.estado, tipo: st.tipo, enlace: st.dest, circuito: '', notas: '' }, () => { });
+        sheet(`<h2>Enlazado</h2><p style="margin:0">${esc(k.codigo)} → <b>${esc(st.dest)}</b> guardado.</p>
+          <div class="bigbar"><button class="btn primary big" id="gonext">Abrir ${esc(st.dest)} y seguir el cable</button><button class="btn big" id="another">Otro tubo de ${esc(k.codigo)}</button><button class="btn big" id="cancel">Listo</button></div>`);
+        $('#gonext').onclick = () => { setAbierto(st.dest); quita(); go('abierto'); };
+        $('#another').onclick = () => openLink({});
+      };
+    };
+    draw();
   }
 
-  /* ---------- Sistemas ---------- */
+  /* ---------- Instalaciones ---------- */
   function itemHTML(e) {
     const a = aviso(e);
-    return `<button class="item" data-e="${esc(e.id)}" style="--sc:${sis(e.sistema).color}"><span class="ico">${esc(icono(e))}</span><span class="t"><b>${esc(nombreEl(e))}</b><small>${esc([e.nombre ? e.tipo : '', plantaNombre(e.planta), e.estancia, e.marca].filter(Boolean).join(' · '))}</small></span><span class="r">${a ? `<span class="st ${a.cls}">${esc(a.txt)}</span>` : ''}${placed(e) ? '' : '<span class="pill">sin ubicar</span>'}</span></button>`;
+    return `<button class="item" data-e="${esc(e.id)}" style="--sc:${sisI(e.inst).color}"><span class="ico">${esc(icono(e))}</span><span class="t"><b>${esc(e.nombre)}</b><small>${esc([e.tipo, plantaNombre(e.planta), e.estancia, e.marca].filter(Boolean).join(' · '))}</small></span><span class="r">${a ? `<span class="st ${a.cls}">${esc(a.txt)}</span>` : ''}${placed(e) ? '' : '<span class="pill">sin ubicar</span>'}</span></button>`;
   }
+  const cuenta = i => i.clase === 'electrico' ? [[circuitos(i.nombre).length, 'posiciones'], [puntos().filter(p => p.inst === i.nombre).length, 'puntos'], [cajas().filter(k => k.inst === i.nombre).length, 'registros'], [casa.elementos.filter(e => e.inst === i.nombre).length, 'equipos']] : [[casa.elementos.filter(e => e.inst === i.nombre).length, 'elementos']];
   function renderSistemas(v) {
-    const qq = norm(qs);
-    const list = casa.elementos.filter(e => (!sysFilt || e.sistema === sysFilt) && (!qq || norm([e.nombre, e.tipo, e.estancia, e.marca, e.modelo, e.notas, plantaNombre(e.planta), sis(e.sistema).nombre].join(' ')).includes(qq)));
-    const cnt = k => casa.elementos.filter(e => e.sistema === k).length;
-    v.innerHTML = `<div class="sum">
-      <button class="k" data-sf="" aria-pressed="${!sysFilt}"><b>${casa.elementos.length}</b><span>Todos los elementos</span></button>
-      ${SIS_KEYS.filter(k => cnt(k) || k === sysFilt).map(k => `<button class="k" data-sf="${k}" aria-pressed="${sysFilt === k}" style="border-left:4px solid ${SISTEMAS[k].color}"><b>${cnt(k)}</b><span>${esc(SISTEMAS[k].icono + ' ' + SISTEMAS[k].corto)}</span></button>`).join('')}
-      <div class="k"><b>${circuitos().length}</b><span>⚡ posiciones del cuadro</span></div></div>
-    <div class="bar"><input id="qs" type="search" placeholder="Buscar: caldera, llave de paso, cocina…" aria-label="Buscar elementos" value="${esc(qs)}"><button class="btn primary" id="adde">+ Elemento</button></div>
-    ${SIS_KEYS.filter(k => list.some(e => e.sistema === k)).map(k => `<div class="grp"><h3><span style="color:${SISTEMAS[k].color}">■</span>${esc(SISTEMAS[k].nombre)}</h3>${list.filter(e => e.sistema === k).sort((a, b) => plantas().findIndex(p => p.id === a.planta) - plantas().findIndex(p => p.id === b.planta) || String(a.estancia || '').localeCompare(String(b.estancia || ''), 'es') || nombreEl(a).localeCompare(nombreEl(b), 'es')).map(itemHTML).join('')}</div>`).join('')
-      || `<p class="status">${casa.elementos.length ? 'Nada coincide con la búsqueda.' : 'Aún no hay elementos. Añade la caldera, las llaves de paso, los radiadores, el router… desde aquí o directamente sobre el plano con «+ Elemento».'}</p>`}`;
+    if (!instDe(instFilt)) instFilt = '';
+    const qq = norm(qs), sel = instDe(instFilt), orden = n => plantas().findIndex(p => p.nombre === n);
+    const list = casa.elementos.filter(e => (!instFilt || e.inst === instFilt) && (!qq || norm([e.nombre, e.tipo, e.estancia, e.marca, e.notas, e.planta, e.inst].join(' ')).includes(qq)));
+    v.innerHTML = `<div class="kgrid">${insts().map(i => `<button class="kbox" data-if="${esc(i.nombre)}" aria-pressed="${instFilt === i.nombre}" style="border-left:4px solid ${SISTEMAS[i.clase].color}"><b>${SISTEMAS[i.clase].icono} ${esc(i.nombre)}</b><small>${cuenta(i).filter((x, j) => x[0] || !j).map(x => x.join(' ')).join(' · ')}</small></button>`).join('')}<button class="kbox add" id="addi"><b>+ Instalación</b><small>Otra clase, u otra de la misma</small></button></div>
+    ${sel ? `<div class="card" style="margin-top:12px"><div class="ohrow"><h2>${SISTEMAS[sel.clase].icono} ${esc(sel.nombre)}</h2><button class="btn small" id="edi">Editar instalación</button></div>${sel.notas ? mdHTML(sel.notas) : '<p class="hint" style="margin:0">Sin notas.</p>'}${sel.clase === 'electrico' ? '<div class="layers"><button class="btn small" id="vc">Ver el cuadro</button><button class="btn small" id="vr">Registros</button></div>' : ''}</div>` : ''}
+    <div class="bar" style="margin-top:12px"><input id="qs" type="search" placeholder="Buscar: caldera, llave de paso, cocina…" aria-label="Buscar elementos" value="${esc(qs)}">${insts().length ? '<button class="btn primary" id="adde">+ Elemento</button>' : ''}</div>
+    ${insts().filter(i => list.some(e => e.inst === i.nombre)).map(i => `<div class="grp"><h3><span style="color:${SISTEMAS[i.clase].color}">■</span>${esc(i.nombre)}</h3>${list.filter(e => e.inst === i.nombre).sort((a, b) => orden(a.planta) - orden(b.planta) || cmp(a.estancia, b.estancia) || cmp(a.nombre, b.nombre)).map(itemHTML).join('')}</div>`).join('')
+      || `<p class="status">${qq ? 'Nada coincide con la búsqueda.' : 'Aún no hay elementos aquí. Añade la caldera, las llaves de paso, los radiadores, el router… desde aquí o directamente sobre el plano con «+ Elemento».'}</p>`}`;
+    const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
     $('#qs').addEventListener('input', () => keepFocus('qs', () => { qs = $('#qs').value; renderSistemas(v); }));
-    v.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { sysFilt = b.dataset.sf; renderSistemas(v); });
-    $('#adde').onclick = () => openEl({ planta, x: null, y: null, sistema: sysFilt || ls('hm.sistema') || 'calefaccion', estado: 'ok' });
-    v.querySelectorAll('.item').forEach(b => b.onclick = () => openEl({ ...elem(b.dataset.e) }, b.dataset.e));
+    v.querySelectorAll('[data-if]').forEach(b => b.onclick = () => { instFilt = instFilt === b.dataset.if ? '' : b.dataset.if; renderSistemas(v); });
+    on('#addi', () => openInst()); on('#edi', () => openInst(sel));
+    on('#vc', () => { instE = sel.nombre; go('cuadro'); }); on('#vr', () => { instE = sel.nombre; setAbierto(''); go('abierto'); });
+    on('#adde', () => openEl({ planta, x: null, y: null, inst: ultInst(), estado: 'ok' }));
+    v.querySelectorAll('.item').forEach(b => b.onclick = () => abreEl(b.dataset.e));
+  }
+  function openInst(i) {
+    const n = i ? cuenta(i).filter(x => x[0]).map(x => x.join(' ')).join(', ') : '';
+    sheet(`<h2>${i ? 'Editar «' + esc(i.nombre) + '»' : 'Nueva instalación'}</h2>
+      <div class="grid2"><div class="field"><label for="f-cl">Clase</label><select id="f-cl">${SIS_KEYS.map(k => `<option value="${k}"${i && i.clase === k ? ' selected' : ''}>${SISTEMAS[k].icono} ${esc(SISTEMAS[k].nombre)}</option>`).join('')}</select></div>
+      <div class="field"><label for="f-nom">Nombre</label><input id="f-nom" value="${esc(i ? i.nombre : '')}" placeholder="Riego, Electricidad piscina…"></div></div>
+      <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas" placeholder="Compañía, contrato, teléfono del técnico, cómo se corta…">${esc(i ? i.notas : '')}</textarea></div>
+      <p class="hint" style="margin:0">Es una subcarpeta de la casa. La clase decide los tipos y el color; las de electricidad tienen además cuadro, puntos y registros.</p>${actions(i)}`);
+    const nom = $('#f-nom'), pon = () => { if (!i && !nom.dataset.t) nom.value = libre(SISTEMAS[$('#f-cl').value].corto); }; nom.oninput = () => nom.dataset.t = '1'; $('#f-cl').onchange = pon; pon();
+    if (i) $('#del').onclick = () => {
+      msg(`¿Mover la carpeta «${esc(i.nombre)}»${n ? ` (${n})` : ''} a la papelera? <button class="btn danger" id="yes">Sí, a la papelera</button>`);
+      $('#yes').onclick = () => conDisco('No se pudo borrar', async () => { await moverDir(casa.dir, i._dir, 'papelera/' + i.nombre + ' ' + sello()); });
+    };
+    $('#save').onclick = async () => {
+      const nombre = nom.value.trim(), clase = $('#f-cl').value, notas = $('#f-notas').value.trim(), mal = malNombre(nombre, i); if (mal) return msg(esc(mal));
+      if (i && i.clase === 'electrico' && clase !== 'electrico' && (circuitos(i.nombre).length || cajas().some(k => k.inst === i.nombre) || puntos().some(p => p.inst === i.nombre))) return msg('Tiene cuadro, puntos o registros: tiene que seguir siendo de electricidad.');
+      if (!i) { write('instalaciones', null, { nombre, clase, notas }, () => { instFilt = nombre; quita(); go('sistemas'); }); return; }
+      if (nombre === i.nombre) return write('instalaciones', i.id, { clase, notas });
+      if (norm(nombre) === norm(i.nombre)) return msg('Cambia algo más que mayúsculas o acentos: muchos discos no los distinguen.');
+      const viejo = i.nombre;
+      conDisco('No se pudo cambiar el nombre', async () => {
+        Object.assign(i, { clase, notas }); casa.historial.forEach(h => { if (h.inst === viejo) h.inst = nombre; }); cambiaEnlace(viejo, nombre); save(); await vuelca();
+        const r = i._ruta, nd = [dirOf(i._dir), nombre].filter(Boolean).join('/');
+        await moverDir(casa.dir, i._dir, nd);
+        if (base(r) === viejo) await moverArchivo(casa.dir, nd + '/' + viejo + '.md', nd + '/' + nombre + '.md');
+        instFilt = nombre;
+      });
+    };
   }
 
   /* ---------- Mantenimiento ---------- */
   function renderMant(v) {
-    const pend = casa.elementos.map(e => ({ e, a: aviso(e), p: proxima(e) })).filter(x => x.a).sort((a, b) => (a.p || '9') .localeCompare(b.p || '9'));
+    const pend = casa.elementos.map(e => ({ e, a: aviso(e), p: proxima(e) })).filter(x => x.a).sort((a, b) => (a.p || '9').localeCompare(b.p || '9'));
     const plan = casa.elementos.filter(e => proxima(e) && !aviso(e)).sort((a, b) => proxima(a).localeCompare(proxima(b)));
-    const logs = casa.historial.filter(h => !mantFilt || h.sistema === mantFilt).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+    const logs = casa.historial.filter(h => !mantFilt || h.inst === (mantFilt === '-' ? '' : mantFilt)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
     const gasto = logs.reduce((s, h) => s + (parseFloat(String(h.coste || '').replace(',', '.')) || 0), 0);
-    const sysOpts = [['', 'Todos'], ...SIS_KEYS.map(k => [k, SISTEMAS[k].corto]), ['cuadro', 'Cuadro eléctrico'], ['general', 'General']];
+    const op = [['', 'Todas'], ...insts().map(i => [i.nombre, i.nombre]), ['-', 'General']];
     v.innerHTML = `<div class="sum"><div class="k unk"><b>${pend.filter(x => x.a.cls !== 'pronto').length}</b><span>averías / vencidas</span></div><div class="k dud"><b>${pend.filter(x => x.a.cls === 'pronto').length}</b><span>revisiones en 2 meses</span></div><div class="k"><b>${casa.historial.length}</b><span>anotaciones</span></div><div class="k"><b>${gasto.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</b><span>gasto anotado${mantFilt ? ' (filtro)' : ''}</span></div></div>
     <div class="grp"><h3>Requiere atención</h3>${pend.map(x => itemHTML(x.e)).join('') || '<p class="status">Nada pendiente.</p>'}</div>
-    ${plan.length ? `<div class="grp"><h3>Próximas revisiones</h3>${plan.map(e => `<button class="log" data-e="${esc(e.id)}"><span class="d">${esc(fmt(proxima(e)))}</span><span class="x">${esc(icono(e) + ' ' + nombreEl(e))}<small>${esc(sis(e.sistema).corto + ' · cada ' + e.revisionMeses + ' meses')}</small></span><span></span></button>`).join('')}</div>` : ''}
+    ${plan.length ? `<div class="grp"><h3>Próximas revisiones</h3>${plan.map(e => `<button class="log" data-e="${esc(e.id)}"><span class="d">${esc(fmt(proxima(e)))}</span><span class="x">${esc(icono(e) + ' ' + e.nombre)}<small>${esc(e.inst + ' · cada ' + e.revisionMeses + ' meses')}</small></span><span></span></button>`).join('')}</div>` : ''}
     <div class="grp"><h3>Historial de intervenciones</h3>
-      <div class="bar"><select id="mf" class="btn" aria-label="Filtrar por sistema">${sysOpts.map(([k, l]) => `<option value="${k}"${k === mantFilt ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><span style="flex:1"></span><button class="btn primary" id="addh">+ Anotación</button></div>
+      <div class="bar"><select id="mf" class="btn" aria-label="Filtrar por instalación">${op.map(([k, l]) => `<option value="${esc(k)}"${k === mantFilt ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><span style="flex:1"></span><button class="btn primary" id="addh">+ Anotación</button></div>
       ${logs.map(logHTML).join('') || '<p class="status">Sin anotaciones. Apunta aquí revisiones, averías, reparaciones y quién las hizo.</p>'}</div>`;
-    v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => openEl({ ...elem(b.dataset.e) }, b.dataset.e));
+    v.querySelectorAll('[data-e]').forEach(b => b.onclick = () => abreEl(b.dataset.e));
     v.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const h = casa.historial.find(x => x.id === b.dataset.h); openNota({ ...h }, h.id); });
     $('#mf').onchange = () => { mantFilt = $('#mf').value; renderMant(v); };
-    $('#addh').onclick = () => openNota({ fecha: hoy(), sistema: mantFilt || 'general' });
+    $('#addh').onclick = () => openNota({ fecha: hoy(), inst: mantFilt === '-' ? '' : mantFilt });
   }
-  function sisNombre(k) { return k === 'cuadro' ? 'Cuadro eléctrico' : k === 'general' ? 'General' : sis(k).corto; }
-  function logHTML(h) {
-    const e = h.elemento && elem(h.elemento);
-    return `<button class="log" data-h="${esc(h.id)}"><span class="d">${esc(fmt(h.fecha))}</span><span class="x">${esc(h.texto || '—')}<small>${esc([sisNombre(h.sistema), e ? nombreEl(e) : '', h.quien, h.revision ? 'revisión' : ''].filter(Boolean).join(' · '))}</small></span><span class="c">${h.coste ? esc(h.coste) + ' €' : ''}</span></button>`;
+  const logHTML = h => `<button class="log" data-h="${esc(h.id)}"><span class="d">${esc(fmt(h.fecha))}</span><span class="x">${esc(h.texto || '—')}<small>${esc([h.inst || 'General', h.elemento, h.quien, h.revision ? 'revisión' : ''].filter(Boolean).join(' · '))}</small></span><span class="c">${h.coste ? esc(h.coste) + ' €' : ''}</span></button>`;
+
+  /* ---------- Cambios (nada se pierde) ---------- */
+  // Cada alta, cambio o borrado se apunta en copias/cambios-AAAA-MM.jsonl con su versión anterior. No son datos de la
+  // casa: se puede borrar la carpeta `copias` y solo se pierde el poder deshacer.
+  const COLNAME = { circuitos: 'Cuadro', puntos: 'Punto', cajas: 'Registro', conductores: 'Conductor', elementos: 'Elemento', tramos: 'Conexión', historial: 'Mantenimiento', plantas: 'Planta', instalaciones: 'Instalación' };
+  const CLAVE = { circuitos: ['pos', 'inst'], cajas: ['codigo'], elementos: ['nombre'], plantas: ['nombre'], instalaciones: ['nombre'] };
+  const strip = o => { if (!o) return null; const r = {}; Object.keys(o).sort().forEach(k => { if (k !== 'id' && (k[0] !== '_' || k === '_x')) r[k] = o[k]; }); return JSON.parse(JSON.stringify(r)); };
+  function etiqueta(c, d) {
+    if (c === 'circuitos') return [d.pos, d.desc].filter(Boolean).join(' · ');
+    if (c === 'puntos') return [d.estancia, d.circuito || 'sin circuito', d.planta].filter(Boolean).join(' · ');
+    if (c === 'conductores') return d.caja + ' · ' + (d.funcion || d.recorrido || '');
+    if (c === 'tramos') return d.desde + ' → ' + d.hasta;
+    if (c === 'historial') return d.fecha + ' · ' + d.texto;
+    return d.codigo || d.nombre || '';
+  }
+  function anota(c, accion, antes, despues, extra) {
+    if (antes && despues && JSON.stringify(antes) === JSON.stringify(despues)) return;
+    const h = { ts: Math.max(Date.now(), (casa.ultTs || 0) + 1), col: c, accion, etiqueta: etiqueta(c, despues || antes), antes, despues }; casa.ultTs = h.ts;
+    if (extra && Object.values(extra).some(a => a.length)) h.extra = extra;
+    apunta(h); return h;
+  }
+  const apunta = h => { (casa.pend = casa.pend || []).push(h); if (casa.cambios) casa.cambios.push(h); };
+  const mesLog = d => `copias/cambios-${d.slice(0, 7)}.jsonl`;
+  async function leeCambios(c) {
+    const n = []; try { for await (const [k] of (await c.dir.getDirectoryHandle('copias')).entries()) if (/^cambios-\d{4}-\d\d\.jsonl$/.test(k)) n.push(k); } catch (e) { }
+    const out = []; for (const k of n.sort().slice(-3)) for (const l of ((await leeTxt(c.dir, 'copias/' + k)) || '').split('\n')) if (l.trim()) try { out.push(JSON.parse(l)); } catch (e) { }
+    return out.concat(c.pend || []);
+  }
+  function renderHist(v) {
+    if (!casa.cambios) {
+      v.innerHTML = '<p class="status">Leyendo los cambios…</p>'; const c = casa;
+      (async () => { while (saving) await new Promise(r => setTimeout(r, 100)); const l = await leeCambios(c); c.cambios = c.cambios || l; if (casa === c && view === 'hist' && $('#editor').hidden) renderHist(v); })(); return;
+    }
+    const hechos = new Set(casa.cambios.filter(h => h.deshace).map(h => h.deshace));
+    const l = casa.cambios.filter(h => h.col).sort((a, b) => b.ts - a.ts).slice(0, 300);
+    const cuando = ts => new Date(ts).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    v.innerHTML = `<p class="hint">Cada alta, cambio, movimiento o borrado hecho en la app queda aquí con su versión anterior (los tres últimos meses con cambios). «Deshacer» deja el dato como estaba antes de ese cambio.</p>
+    ${l.map(h => `<div class="pend"><header><span><b style="font-family:var(--display)">${esc(COLNAME[h.col] || h.col)}</b> · ${esc(h.accion)} · <span class="hint">${esc(cuando(h.ts))}</span></span>${hechos.has(h.ts) ? '<span class="pill">Deshecho</span>' : h.col === 'instalaciones' || (!h.antes && !h.despues) ? '' : `<button class="btn" data-undo="${h.ts}">Deshacer</button>`}</header><p style="margin:0 0 8px;font-size:.88rem">${esc(h.etiqueta)}</p></div>`).join('') || '<p class="status">Aún no hay cambios registrados. Desde ahora cada edición aparecerá aquí.</p>'}`;
+    v.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => deshaz(casa.cambios.find(h => h.col && h.ts === +b.dataset.undo)));
+  }
+  function deshaz(h) {
+    const a = casa[h.col], K = CLAVE[h.col], txt = JSON.stringify(strip(h.despues));
+    // sin clave propia (puntos, conductores…) se busca el que siga exactamente como lo dejó ese cambio
+    const r = h.despues && (a.find(x => JSON.stringify(strip(x)) === txt) || (K && a.find(x => K.every(k => x[k] === h.despues[k]))));
+    if (h.despues && !r) return setStatus('Ese dato ha vuelto a cambiar después: deshaz antes los cambios posteriores.', true);
+    if (h.antes && ['cajas', 'elementos', 'plantas'].includes(h.col)) { const mal = malNombre(h.antes.codigo || h.antes.nombre, r); if (mal) return setStatus('No se puede deshacer. ' + mal, true); }
+    if (h.antes && h.antes.inst && !instDe(h.antes.inst) && h.col !== 'historial') return setStatus(`No se puede deshacer: la instalación «${h.antes.inst}» ya no existe.`, true);
+    if (h.col === 'conductores' && h.antes && !caja(h.antes.caja)) return setStatus(`No se puede deshacer: el registro «${h.antes.caja}» ya no existe.`, true);
+    if (h.antes) write(h.col, r ? r.id : null, h.antes, () => { }, 'deshacer'); else borra(h.col, r.id, 'deshacer');
+    if (h.extra) for (const [c, l] of Object.entries(h.extra)) l.forEach(x => casa[c].push({ id: uid(), ...x }));
+    apunta({ ts: Date.now(), deshace: h.ts }); save(); render(); flash('Deshecho.');
   }
 
   /* ---------- Ajustes ---------- */
   function renderAjustes(v) {
     v.innerHTML = `<div class="card"><h2>Casa</h2>
-      <div class="field"><label for="a-nom">Nombre</label><input id="a-nom" value="${esc(casa.casa.nombre)}"></div>
-      <div class="field"><label for="a-dir">Dirección / notas</label><textarea id="a-dir">${esc(casa.casa.notas)}</textarea></div></div>
+      <div class="field"><label for="a-nom">Nombre</label><div class="bar" style="margin:0"><input id="a-nom" class="inp" value="${esc(casa.nombre)}"${unica() ? ' disabled' : ''}><button class="btn" id="ren"${unica() ? ' disabled' : ''}>Cambiar</button></div></div>
+      <div class="field"><label for="a-dir">Notas</label><textarea id="a-dir" placeholder="Dirección, referencia catastral, teléfonos útiles…">${esc(casa.notas)}</textarea></div></div>
     <div class="card"><h2>Plantas y planos</h2>
-      <p class="hint" style="margin:0">El orden de aquí es el de los botones del plano. La imagen se copia a la carpeta <code>planos/</code>. Las marcas se guardan en proporción a la imagen: si cambias un plano por otro con distinto encuadre, habrá que moverlas.</p>
-      ${plantas().map((p, i) => `<div class="floor"><span id="th-${esc(p.id)}">${p.plano ? '<span class="ph" style="display:block"></span>' : '<span class="ph" style="display:block"></span>'}</span>
-        <div class="field"><input data-pn="${esc(p.id)}" value="${esc(p.nombre)}" aria-label="Nombre de la planta"><small class="hint">${esc(p.plano || 'sin imagen')} · ${cuentaPlanta(p.id)} marcas</small></div>
-        <div class="bt"><button class="btn small" data-up="${i}"${i ? '' : ' disabled'} aria-label="Subir">↑</button><button class="btn small" data-dn="${i}"${i < plantas().length - 1 ? '' : ' disabled'} aria-label="Bajar">↓</button><label class="btn small">Plano…<input type="file" accept="image/*" data-img="${esc(p.id)}" hidden></label><button class="btn small danger" data-delp="${esc(p.id)}">Borrar</button></div></div>`).join('')}
-      <div><button class="btn primary" id="addpl">+ Planta</button></div><div id="pcf"></div></div>
+      <p class="hint" style="margin:0">El orden de aquí es el de los botones del plano. La imagen se copia a <code>adjuntos/</code>. Las marcas se guardan en proporción a la imagen: si cambias un plano por otro con distinto encuadre, habrá que moverlas.</p>
+      ${plantas().map((p, i) => `<div class="floor"><span data-th="${esc(p.id)}"><span class="ph" style="display:block"></span></span>
+        <div class="t"><b>${esc(p.nombre)}</b><br><small class="hint">${esc(p.plano || 'sin imagen')} · ${cuentaPlanta(p.nombre)} marcas</small></div>
+        <div class="bt"><button class="btn small" data-up="${i}"${i ? '' : ' disabled'} aria-label="Subir">↑</button><button class="btn small" data-dn="${i}"${i < plantas().length - 1 ? '' : ' disabled'} aria-label="Bajar">↓</button><button class="btn small" data-edp="${esc(p.id)}">Editar</button></div></div>`).join('')}
+      <div><button class="btn primary" id="addpl">+ Planta</button></div></div>
     <div class="card"><h2>Carpeta de datos</h2>
-      <p style="margin:0">Guardando en la carpeta <b>${esc(root ? root.name : '—')}</b>: <code>casa.json</code>, <code>planos/</code>, <code>fotos/</code> y copias de seguridad automáticas en <code>copias/</code>.</p>
-      <div class="row-b" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="chdir">Cambiar de carpeta</button><button class="btn" id="exp">Descargar copia (.json)</button><button class="btn" id="reload">Releer de la carpeta</button></div></div>`;
-    plantas().forEach(async p => { if (!p.plano) return; const u = await planUrl(p.id); const s = $('#th-' + CSS.escape(p.id)); if (u && s) s.innerHTML = `<img src="${u}" alt="">`; });
-    $('#a-nom').onchange = () => { casa.casa.nombre = $('#a-nom').value.trim(); save(); render(); };
-    $('#a-dir').onchange = () => { casa.casa.notas = $('#a-dir').value; save(); };
-    v.querySelectorAll('[data-pn]').forEach(i => i.onchange = () => { const p = plantaDe(i.dataset.pn); const n = i.value.trim(); if (!n) { i.value = p.nombre; return; } p.nombre = n; save(); tabs(); });
+      <p style="margin:0">Todo está en <b>${esc(unica() ? root.name : root.name + '/' + casa.nombre)}</b>: una carpeta por instalación con sus notas <code>.md</code>, y las imágenes en <code>adjuntos/</code>. Son archivos normales: se pueden abrir con MindMap u Obsidian. Lo borrado va a <code>papelera/</code>.</p>
+      ${casa.avisos.length ? `<div class="aviso">${casa.avisos.map(esc).join('<br>')}</div>` : ''}
+      <div class="layers"><button class="btn" id="reload">Releer de la carpeta</button><button class="btn" id="chdir">Cambiar de carpeta</button></div></div>`;
+    plantas().forEach(async p => { if (!p.plano) return; try { const u = await url(p.plano), s = v.querySelector(`[data-th="${p.id}"]`); if (s) s.innerHTML = `<img src="${u}" alt="">`; } catch (e) { } });
+    $('#a-dir').onchange = () => { casa.notas = $('#a-dir').value.trim(); save(); };
+    $('#ren').onclick = () => {
+      const n = $('#a-nom').value.trim(), viejo = casa.nombre; if (n === viejo) return;
+      const mal = malNombre(n, null); if (mal) return setStatus(mal, true);
+      setStatus('Moviendo la carpeta…');
+      conDisco('No se pudo cambiar el nombre', async () => {
+        if (await existe(root, n)) throw new Error('ya hay una carpeta con ese nombre');
+        await vuelca(); const r = casa.docs.casa.ruta; await moverDir(root, viejo, n); if (base(r) === viejo) await moverArchivo(root, `${n}/${viejo}.md`, `${n}/${n}.md`);
+        return n;
+      });
+    };
     const mv = (i, d) => { const a = plantas(); [a[i], a[i + d]] = [a[i + d], a[i]]; save(); renderAjustes(v); };
     v.querySelectorAll('[data-up]').forEach(b => b.onclick = () => mv(+b.dataset.up, -1));
     v.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => mv(+b.dataset.dn, 1));
-    v.querySelectorAll('[data-img]').forEach(inp => inp.onchange = async () => { const f = inp.files[0]; if (!f) return; await ponPlano(plantaDe(inp.dataset.img), f); renderAjustes(v); });
-    v.querySelectorAll('[data-delp]').forEach(b => b.onclick = () => {
-      const p = plantaDe(b.dataset.delp); const n = cuentaPlanta(p.id);
-      $('#pcf').innerHTML = `<div class="confirm">${n ? `«${esc(p.nombre)}» tiene ${n} marcas. Si la borras, quedarán sin planta (no se pierden, pero no se verán en ningún plano). ` : ''}¿Borrar la planta «${esc(p.nombre)}»? <button class="btn danger" id="yes">Sí, borrar</button> <button class="btn" id="no">No</button></div>`;
-      $('#no').onclick = () => $('#pcf').innerHTML = '';
-      $('#yes').onclick = () => { casa.plantas = plantas().filter(x => x !== p); save(); renderAjustes(v); };
-    });
+    v.querySelectorAll('[data-edp]').forEach(b => b.onclick = () => openPlanta(plantas().find(p => p.id === b.dataset.edp)));
     $('#addpl').onclick = () => openPlanta();
-    $('#chdir').onclick = () => pickRoot();
-    $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(casa, null, 1)], { type: 'application/json' })); a.download = `casa-${hoy()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
-    $('#reload').onclick = () => cargaCasa(true);
+    $('#chdir').onclick = pickRoot;
+    $('#reload').onclick = () => conDisco('No se pudo releer', async () => { await vuelca(); });
   }
-  function cuentaPlanta(id) { return puntos().filter(p => p.planta === id).length + cajas().filter(k => k.planta === id).length + casa.elementos.filter(e => e.planta === id).length; }
-  async function ponPlano(p, file) {
-    try {
-      setStatus('Copiando el plano a la carpeta…');
-      const ext = (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace(/[^a-z0-9]/g, '');
-      const name = `planos/${slug(p.nombre)}-${Date.now().toString(36)}.${ext}`;
-      await escribe(name, file);
-      p.plano = name; delete planUrls[p.id]; save(); setStatus('');
-    } catch (e) { setStatus('No se pudo copiar el plano: ' + e.message, true); }
-  }
-  const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'planta';
-  function openPlanta() {
-    sheet(`<h2>Nueva planta</h2>
-      <div class="field"><label for="f-pn">Nombre</label><input id="f-pn" placeholder="Planta baja, Sótano, Jardín…"></div>
-      <div class="field"><label for="f-pi">Imagen del plano (opcional)</label><input id="f-pi" type="file" accept="image/*"></div>
-      <p class="hint" style="margin:0">Una foto del plano en papel vale. Mejor recortada y derecha: las marcas se colocan sobre ella.</p>
-      <div class="actions"><div></div><div><button class="btn" id="cancel">Cancelar</button><button class="btn primary" id="save">Añadir</button></div></div>`);
+  const cuentaPlanta = n => [...puntos(), ...cajas(), ...casa.elementos].filter(p => p.planta === n).length;
+  function openPlanta(p) {
+    sheet(`<h2>${p ? 'Planta «' + esc(p.nombre) + '»' : 'Nueva planta'}</h2>
+      <div class="field"><label for="f-pn">Nombre</label><input id="f-pn" value="${esc(p ? p.nombre : '')}" placeholder="Planta baja, Sótano, Jardín…"></div>
+      <div class="field"><label for="f-pi">${p && p.plano ? 'Cambiar la imagen del plano' : 'Imagen del plano (opcional)'}</label><input id="f-pi" type="file" accept="image/*"></div>
+      <div class="field"><label for="f-notas">Notas (se ven bajo el plano)</label><textarea id="f-notas">${esc(p ? p.nota : '')}</textarea></div>
+      <p class="hint" style="margin:0">Una foto del plano en papel vale. Mejor recortada y derecha: las marcas se colocan sobre ella.</p>${actions(p)}`);
+    if (p) wireDel('plantas', p.id, null, cuentaPlanta(p.nombre) ? `Tiene ${cuentaPlanta(p.nombre)} marcas, que quedarán sin planta. ` : '');
     $('#save').onclick = async () => {
-      const nombre = $('#f-pn').value.trim(); if (!nombre) return msg('Pon un nombre a la planta.');
-      let id = slug(nombre); while (plantaDe(id)) id += '-2';
-      const p = { id, nombre, plano: '' }; casa.plantas.push(p);
-      const f = $('#f-pi').files[0]; $('#save').disabled = true;
-      if (f) await ponPlano(p, f);
-      save(); planta = id; ls('hm.planta', id); closeSheet();
+      const nombre = $('#f-pn').value.trim(), mal = malNombre(nombre, p); if (mal) return msg(esc(mal));
+      if (p && nombre !== p.nombre && norm(nombre) === norm(p.nombre)) return msg('Cambia algo más que mayúsculas o acentos: muchos discos no los distinguen.');
+      const d = { nombre, nota: $('#f-notas').value.trim(), plano: p ? p.plano : '' }, f = $('#f-pi').files[0]; $('#save').disabled = true;
+      try { if (f) d.plano = await guardaImg(f, 'Plano ' + nombre, 2600); } catch (e) { $('#save').disabled = false; return msg('No se pudo copiar el plano: ' + esc(e.message)); }
+      write('plantas', p && p.id, d, () => { if (!p) planta = nombre; closeSheet(); });
     };
   }
 
   /* ---------- hojas de edición ---------- */
-  function sheet(html) { const ed = $('#editor'); ed.innerHTML = `<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-modal="true"><div class="in">${html}<div id="cf"></div></div></div>`; ed.hidden = false; marca(); $('#scrim').onclick = closeSheet; const c = $('#cancel'); c && (c.onclick = closeSheet); const f = ed.querySelector('input:not([type=file]):not([type=checkbox]),textarea'); if (f && !f.value && matchMedia('(pointer:fine)').matches) f.focus(); }
-  function closeSheet() { $('#editor').hidden = true; $('#editor').innerHTML = ''; render(); }
-  function msg(t) { $('#cf').innerHTML = `<div class="confirm">${t}</div>`; }
+  function sheet(html, quieta) { const ed = $('#editor'); ed.innerHTML = `<div class="scrim" id="scrim"></div><div class="sheet${quieta ? ' q' : ''}" role="dialog" aria-modal="true"><div class="in">${html}<div id="cf"></div></div></div>`; ed.hidden = false; marca(); $('#scrim').onclick = closeSheet; const c = $('#cancel'); c && (c.onclick = closeSheet); const f = ed.querySelector('input:not([type=file]):not([type=checkbox]),textarea'); if (!quieta && f && !f.value && matchMedia('(pointer:fine)').matches) f.focus(); }
+  function quita() { $('#editor').hidden = true; $('#editor').innerHTML = ''; }
+  function closeSheet() { quita(); render(); }
+  function msg(t) { const c = $('#cf'); if (!c) return setStatus(t, true); c.innerHTML = `<div class="confirm">${t}</div>`; c.scrollIntoView({ block: 'nearest' }); }
   function actions(id, extra) { return `<div class="actions"><div>${id ? '<button class="btn danger" id="del">Borrar</button>' : ''}${extra || ''}</div><div><button class="btn" id="cancel">Cancelar</button><button class="btn primary" id="save">Guardar</button></div></div>`; }
-  function wireDel(n, id, after) {
+  function wireDel(n, id, after, previo) {
     const d = $('#del'); if (!d) return;
-    d.onclick = () => {
-      msg('¿Borrar definitivamente? <button class="btn danger" id="yes">Sí, borrar</button>');
-      $('#yes').onclick = () => { const a = coll(n); const i = a.findIndex(x => x.id === id); if (i >= 0) a.splice(i, 1); if (n === 'elementos') casa.tramos = casa.tramos.filter(t => t.desde !== id && t.hasta !== id); save(); after ? after() : closeSheet(); };
-    };
+    d.onclick = () => { msg(`${previo || ''}¿Borrar? Se podrá deshacer desde «Cambios». <button class="btn danger" id="yes">Sí, borrar</button>`); $('#yes').onclick = () => { borra(n, id); after ? after() : closeSheet(); }; };
   }
-  function write(n, id, data, after) {
-    const a = coll(n);
-    if (!id) id = uid();
-    const i = a.findIndex(x => x.id === id);
-    if (i >= 0) a[i] = { id, ...data }; else a.push({ id, ...data });
-    save(); after ? after(id) : closeSheet();
+  function borra(n, id, accion) {
+    const a = casa[n], i = a.findIndex(x => x.id === id); if (i < 0) return;
+    const r = a.splice(i, 1)[0], extra = {}, saca = (c, f) => { extra[c] = casa[c].filter(f).map(strip); casa[c] = casa[c].filter(x => !f(x)); };
+    if (n === 'cajas') { saca('conductores', x => x.caja === r.codigo); if (abierto === r.codigo) setAbierto(''); }
+    if (n === 'elementos') saca('tramos', t => t.desde === r.nombre || t.hasta === r.nombre);
+    anota(n, accion || 'borrado', strip(r), null, extra); save();
+  }
+  // Punto único de escritura. Cambiar un nombre arrastra todo lo que apunta a él.
+  function write(n, id, data, after, accion) {
+    let r = id && casa[n].find(x => x.id === id); const antes = strip(r);
+    if (r) Object.assign(r, data); else casa[n].push(r = { id: uid(), ...data });
+    if (antes) {
+      const cambia = (c, k, a, b, f) => casa[c].forEach(x => { if (x[k] === a && (!f || f(x))) x[k] = b; });
+      if (n === 'circuitos' && antes.pos !== r.pos) { cambia('puntos', 'circuito', antes.pos, r.pos, x => x.inst === r.inst); cambia('conductores', 'circuito', antes.pos, r.pos, x => (caja(x.caja) || {}).inst === r.inst); }
+      if (n === 'cajas' && antes.codigo !== r.codigo) { cambia('conductores', 'caja', antes.codigo, r.codigo); cambia('conductores', 'enlace', antes.codigo, r.codigo); if (abierto === antes.codigo) setAbierto(r.codigo); recent = recent.map(c => c === antes.codigo ? r.codigo : c); cambiaEnlace(antes.codigo, r.codigo); }
+      if (n === 'elementos' && antes.nombre !== r.nombre) { cambia('tramos', 'desde', antes.nombre, r.nombre); cambia('tramos', 'hasta', antes.nombre, r.nombre); cambia('historial', 'elemento', antes.nombre, r.nombre); cambiaEnlace(antes.nombre, r.nombre); }
+      if (n === 'plantas' && antes.nombre !== r.nombre) { ['puntos', 'cajas', 'elementos'].forEach(c => cambia(c, 'planta', antes.nombre, r.nombre)); if (planta === antes.nombre) planta = r.nombre; cambiaEnlace(antes.nombre, r.nombre); }
+    }
+    anota(n, accion || (antes ? 'edición' : 'alta'), antes, strip(r)); save(); after ? after(r) : closeSheet();
+  }
+  // [[viejo]] → [[nuevo]] en los textos que maneja la app
+  function cambiaEnlace(a, b) {
+    const re = new RegExp('(\\[\\[)' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\]\\]|\\||#)', 'gi'), f = s => typeof s === 'string' ? s.replace(re, (m, c) => c + b) : s;
+    casa.notas = f(casa.notas); COLS.forEach(c => casa[c].forEach(r => ['notas', 'nota', 'texto', 'funcion', 'desc'].forEach(k => { if (k in r) r[k] = f(r[k]); })));
   }
 
+  const selE = i => electricas().length > 1 ? `<div class="field"><label for="f-in">Instalación</label><select id="f-in">${opts(electricas().map(x => x.nombre), i)}</select></div>` : '';
+  const selPl = p => `<div class="field"><label for="f-pl">Planta</label><select id="f-pl"><option value="">— sin planta —</option>${opts(plantas().map(x => x.nombre), p)}</select></div>`;
+
   function openCirc(d, id) {
-    sheet(`<h2>${id ? 'Posición ' + esc(d.pos) : 'Nueva posición del cuadro'}</h2>
+    sheet(`<h2>${id ? 'Posición ' + esc(d.pos) : 'Nueva posición del cuadro'}${electricas().length > 1 ? ' · ' + esc(d.inst) : ''}</h2>
       <div class="grid2"><div class="field"><label for="f-pos">Posición</label><input id="f-pos" value="${esc(d.pos)}" placeholder="p. ej. 37-38"></div>
-      <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo">${opts(TIPOS, d.tipo)}</select></div></div>
+      <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo">${opts([...new Set([...TIPOS, d.tipo])].filter(Boolean), d.tipo)}</select></div></div>
       <div class="field"><label for="f-desc">Qué alimenta</label><input id="f-desc" value="${esc(d.desc)}"></div>
       <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas">${esc(d.notas)}</textarea></div>
       <label class="check"><input type="checkbox" id="f-dud"${d.dudoso ? ' checked' : ''}> Por verificar</label>${actions(id)}`);
     wireDel('circuitos', id);
     $('#save').onclick = () => {
       const pos = $('#f-pos').value.trim(); if (!pos) return msg('Indica la posición (p. ej. 37-38).');
-      if (circuitos().some(c => c.pos === pos && c.id !== id)) return msg('Ya existe esa posición en el cuadro.');
-      const old = id && d.pos !== pos ? d.pos : null;
-      write('circuitos', id, { pos, tipo: $('#f-tipo').value, desc: $('#f-desc').value.trim(), notas: $('#f-notas').value.trim(), dudoso: $('#f-dud').checked, orden: parseInt(pos, 10) || 999 });
-      // renombrar una posición arrastra sus puntos y conductores, para que no queden huérfanos
-      if (old) { puntos().forEach(p => { if (p.circuito === old) p.circuito = pos; }); conds().forEach(n => { if (n.circuito === old) n.circuito = pos; }); save(); render(); }
+      if (casa.circuitos.some(c => c.pos === pos && c.inst === d.inst && c.id !== id)) return msg('Ya existe esa posición en el cuadro.');
+      write('circuitos', id, { inst: d.inst, pos, tipo: $('#f-tipo').value, desc: $('#f-desc').value.trim(), notas: $('#f-notas').value.trim(), dudoso: $('#f-dud').checked });
     };
   }
 
   function openPunto(d, id) {
-    const rooms = estancias();
-    const c = circ(d.circuito);
-    sheet(`<h2>${id ? 'Punto de luz' : 'Nuevo punto de luz'} · ${esc(plantaNombre(d.planta))}</h2>
-      ${c ? `<p class="hint" style="margin:0"><b style="color:var(--fg)">${esc(c.pos)}</b> · ${esc(c.desc)}${c.notas ? ' — ' + esc(c.notas) : ''}</p>` : ''}
-      <div class="grid2"><div class="field"><label for="f-circ">Circuito</label><select id="f-circ"><option value="">— sin asignar —</option>${circuitos().map(x => `<option value="${esc(x.pos)}"${x.pos === d.circuito ? ' selected' : ''}>${esc(x.pos)} · ${esc((x.desc || '').slice(0, 34))}</option>`).join('')}</select></div>
-      <div class="field"><label for="f-est">Estancia</label><input id="f-est" value="${esc(d.estancia)}" list="dl-est"><datalist id="dl-est">${rooms.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div></div>
-      <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas" placeholder="Luz, enchufe, qué aparato…">${esc(d.notas)}</textarea></div>
+    const c = circ(d.circuito, d.inst); if (!id && d.tipo === undefined) d.tipo = ls('hm.ptipo') || '';
+    sheet(`<h2>${id ? 'Punto' : 'Nuevo punto'} · ${esc(plantaNombre(d.planta))}</h2>
+      ${c ? `<p class="hint" style="margin:0"><b style="color:var(--fg)">${esc(c.pos)}</b> · ${esc(c.desc)}${c.notas ? ' — ' + esc(c.notas) : ''}</p>` : ''}${id ? '' : selE(d.inst)}
+      <div class="grid2"><div class="field"><label for="f-ti">Qué es</label><select id="f-ti"><option value="">— sin especificar —</option>${opts([...new Set([...PTIPOS, d.tipo])].filter(Boolean), d.tipo)}</select></div>
+      <div class="field"><label for="f-est">Estancia</label><input id="f-est" value="${esc(d.estancia)}" list="dl-est">${dlEst()}</div></div>
+      <div class="field"><label for="f-circ">Circuito</label><select id="f-circ"><option value="">— sin asignar —</option>${circuitos(d.inst).sort((a, b) => cmp(a.pos, b.pos)).map(x => `<option value="${esc(x.pos)}"${x.pos === d.circuito ? ' selected' : ''}>${esc(x.pos)} · ${esc((x.desc || '').slice(0, 40))}</option>`).join('')}${d.circuito && !c ? `<option selected>${esc(d.circuito)}</option>` : ''}</select></div>
+      <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas" placeholder="Qué aparato, qué altura, qué interruptor…">${esc(d.notas)}</textarea></div>
       ${actions(id, id ? '<button class="btn" id="move">Mover en el plano</button>' : '')}`);
     wireDel('puntos', id);
-    const collect = () => ({ planta: d.planta, x: +d.x, y: +d.y, circuito: $('#f-circ').value, estancia: $('#f-est').value.trim(), notas: $('#f-notas').value.trim() });
-    const mv = $('#move'); if (mv) mv.onclick = () => { const cur = collect(); placing = { kind: 'punto', id, data: cur }; view = 'plano'; planta = d.planta; closeSheet(); };
+    const collect = () => ({ inst: d.inst, planta: d.planta, x: d.x, y: d.y, tipo: $('#f-ti').value, circuito: $('#f-circ').value, estancia: $('#f-est').value.trim(), notas: $('#f-notas').value.trim() });
+    const fi = $('#f-in'); if (fi) fi.onchange = () => { const x = { ...collect(), inst: fi.value, circuito: '' }; instE = fi.value; openPunto(x); };
+    const mv = $('#move'); if (mv) mv.onclick = () => { const data = collect(); quita(); go('plano', { planta: plantaDe(d.planta) ? d.planta : planta }); placing = { kind: 'punto', id, data }; render(); };
     $('#cancel').onclick = $('#scrim').onclick = () => { selId = null; closeSheet(); };
-    $('#save').onclick = () => { const data = collect(); if (!data.estancia) return msg('Indica la estancia.'); selId = null; write('puntos', id, data); };
+    $('#save').onclick = () => { const data = collect(); if (!data.estancia) return msg('Indica la estancia.'); selId = null; ls('hm.ptipo', data.tipo); write('puntos', id, data); };
   }
-  function estancias() { return [...new Set(puntos().map(p => p.estancia).concat(casa.elementos.map(e => e.estancia)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')); }
+  const dlEst = () => `<datalist id="dl-est">${[...new Set([...puntos(), ...casa.elementos].map(p => p.estancia).filter(Boolean))].sort(cmp).map(s => `<option value="${esc(s)}">`).join('')}</datalist>`;
 
   function openBox(code) {
     const k = caja(code); if (!k) return;
-    const cs = condsOf(code); const s = boxState(code);
+    const cs = condsOf(code), s = boxState(code), llegan = conds().filter(n => n.enlace === code && n.caja !== code);
     sheet(`<h2>Registro ${esc(k.codigo)}</h2>
       <p class="hint" style="margin:0">${esc(plantaNombre(k.planta))}${k.ubicacion ? ' · ' + esc(k.ubicacion) : ''}${placed(k) ? '' : ' · <b>sin ubicar en el plano</b>'}</p>
       ${k.aviso ? `<div class="aviso">⚠ ${esc(k.aviso)}</div>` : ''}
-      ${k.notas ? `<p style="margin:0;font-size:.9rem">${esc(k.notas)}</p>` : ''}
-      ${(k.fotos || []).length ? `<div class="fotos" id="fotos"></div>` : ''}
+      ${k.notas ? mdHTML(k.notas) : ''}
+      ${(k.fotos || []).length ? '<div class="fotos" id="fotos"></div>' : ''}
+      <button class="btn primary big" id="openhere">Lo tengo abierto: trabajar en ${esc(k.codigo)}</button>
       <p class="hint" style="margin:0">${cs.length} conductores anotados${s.unk ? ` · <b style="color:var(--unk)">${s.unk} sin identificar</b>` : ''}${s.dud ? ` · <b style="color:var(--dud)">${s.dud} dudosos</b>` : ''}</p>
-      <div>${cs.map(n => condHTML(n) + (n.enlace && caja(n.enlace) ? `<div style="margin:-4px 0 6px"><button class="linkto" data-go="${esc(n.enlace)}">→ ir a ${esc(n.enlace)}${caja(n.enlace).planta !== k.planta ? ' (' + esc(plantaNombre(caja(n.enlace).planta).toLowerCase()) + ')' : ''}</button></div>` : '')).join('') || '<p class="status">Sin conductores anotados.</p>'}</div>
-      ${conds().filter(n => n.enlace === code && n.caja !== code).length ? `<h3>Llegan desde</h3><div>${conds().filter(n => n.enlace === code && n.caja !== code).map(n => `<div><button class="linkto" data-go="${esc(n.caja)}">← ${esc(n.caja)}</button> <span class="hint">${esc(n.funcion || '')}</span></div>`).join('')}</div>` : ''}
-      <div class="actions"><div><button class="btn" id="addn">+ Conductor</button><button class="btn" id="editk">Editar registro</button><button class="btn" id="movek">${placed(k) ? 'Mover' : 'Colocar'} en el plano</button></div><div><button class="btn" id="cancel">Cerrar</button></div></div>`);
-    if ((k.fotos || []).length) fotosWidget($('#fotos'), k.fotos.slice(), null);
+      <div>${cs.map(n => condHTML(n) + (n.enlace && caja(n.enlace) ? `<div style="margin:-4px 0 6px"><button class="linkto" data-go="${esc(n.enlace)}">→ ir a ${esc(n.enlace)}${floorOf(n.enlace) !== k.planta ? ' (' + esc(plantaNombre(floorOf(n.enlace)).toLowerCase()) + ')' : ''}</button></div>` : '')).join('') || '<p class="status">Sin conductores anotados.</p>'}</div>
+      ${llegan.length ? `<h3>Llegan desde</h3><div>${llegan.map(n => `<div><button class="linkto" data-go="${esc(n.caja)}">← ${esc(n.caja)}</button> <span class="hint">${esc(n.funcion || '')}</span></div>`).join('')}</div>` : ''}
+      <div class="actions"><div><button class="btn" id="addn">+ Conductor</button><button class="btn" id="editk">Editar registro y notas</button>${plantas().length ? `<button class="btn" id="movek">${placed(k) ? 'Mover' : 'Colocar'} en el plano</button>` : ''}</div><div><button class="btn" id="cancel">Cerrar</button></div></div>`);
+    if ((k.fotos || []).length) fotosWidget($('#fotos'), k.fotos);
     $('#cancel').onclick = $('#scrim').onclick = () => { selId = null; closeSheet(); };
-    $('#addn').onclick = () => openCond({ caja: code, estado: 'desconocido', orden: cs.length + 1 });
+    $('#openhere').onclick = () => { setAbierto(k.codigo); quita(); go('abierto'); };
+    $('#addn').onclick = () => openCond({ caja: code, estado: 'desconocido', orden: nextOrden(code) });
     $('#editk').onclick = () => openCaja({ ...k }, k.id);
-    $('#movek').onclick = () => { placing = { kind: 'caja', id: k.id, code: k.codigo }; view = 'plano'; ls('hm.view', view); if (k.planta && plantaDe(k.planta)) { planta = k.planta; ls('hm.planta', planta); } capas.add('registros'); saveCapas(); closeSheet(); };
-    document.querySelectorAll('.sheet .cond').forEach(b => b.onclick = () => { const n = conds().find(x => x.id === b.dataset.c); openCond({ ...n }, n.id); });
-    document.querySelectorAll('.sheet [data-go]').forEach(b => b.onclick = () => { const t = caja(b.dataset.go); $('#editor').hidden = true; $('#editor').innerHTML = ''; capas.add('registros'); saveCapas(); go('plano', { planta: t.planta, sel: t.codigo }); openBox(t.codigo); });
+    const mk = $('#movek'); if (mk) mk.onclick = () => coloca('caja', k);
+    document.querySelectorAll('.sheet .cond').forEach(b => b.onclick = () => abreCond(b.dataset.c));
+    document.querySelectorAll('.sheet [data-go]').forEach(b => b.onclick = () => { const t = caja(b.dataset.go); quita(); if (view === 'plano' && plantaDe(t.planta)) { muestra('registros'); muestra('i:' + t.inst); go('plano', { planta: t.planta, sel: t.codigo }); } openBox(t.codigo); });
   }
 
-  function openCaja(d, id) {
-    const fotos = (d.fotos || []).slice();
+  // nuevaAbierta: alta desde «Registro abierto»; volver: al guardar se queda en la vista en vez de reabrir la ficha
+  function openCaja(d, id, nuevaAbierta, volver) {
+    const fotos = (d.fotos || []).map(f => ({ ...f }));
     sheet(`<h2>${id ? 'Editar registro ' + esc(d.codigo) : 'Nuevo registro'}</h2>
-      <div class="grid2"><div class="field"><label for="f-cod">Código</label><input id="f-cod" value="${esc(d.codigo)}" placeholder="p. ej. HS-C6"></div>
-      <div class="field"><label for="f-pl">Planta</label><select id="f-pl">${plantas().map(p => `<option value="${esc(p.id)}"${p.id === d.planta ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></div></div>
+      <div class="grid2"><div class="field"><label for="f-cod">Código</label><input id="f-cod" value="${esc(d.codigo)}" placeholder="p. ej. HS-C6"></div>${selPl(d.planta)}</div>${id ? '' : selE(d.inst)}
       <div class="field"><label for="f-ub">Ubicación</label><input id="f-ub" value="${esc(d.ubicacion)}" placeholder="Encima de la puerta del ropero…"></div>
       <div class="field"><label for="f-av">Aviso de seguridad</label><input id="f-av" value="${esc(d.aviso)}" placeholder="p. ej. sin tierra"></div>
-      <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas">${esc(d.notas)}</textarea></div>
+      <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas" class="alta" placeholder="Lo que quieras apuntar de esta caja. Con [[HS-C4]] enlazas otro registro o elemento.">${esc(d.notas)}</textarea></div>
       <div class="field"><label>Fotos</label><div class="fotos" id="fotos"></div></div>
       ${actions(id)}`);
-    fotosWidget($('#fotos'), fotos, 'registro');
-    const back = () => { if (id) { $('#editor').hidden = true; $('#editor').innerHTML = ''; render(); openBox(d.codigo); } else closeSheet(); };
+    fotosWidget($('#fotos'), fotos, d.codigo || 'Registro', () => { });
+    const back = c => { if (id && !volver && caja(c)) { quita(); render(); openBox(c); } else closeSheet(); };
     wireDel('cajas', id);
-    $('#cancel').onclick = $('#scrim').onclick = back;
+    $('#cancel').onclick = $('#scrim').onclick = () => back(d.codigo);
     $('#save').onclick = () => {
-      const codigo = $('#f-cod').value.trim().toUpperCase(); if (!codigo) return msg('Indica el código del registro.');
-      if (cajas().some(k => k.codigo === codigo && k.id !== id)) return msg('Ya existe un registro con ese código.');
-      const data = { codigo, planta: $('#f-pl').value, ubicacion: $('#f-ub').value.trim(), aviso: $('#f-av').value.trim(), notas: $('#f-notas').value.trim(), fotos, x: placed(d) ? +d.x : null, y: placed(d) ? +d.y : null };
-      if (data.planta !== d.planta && id) { data.x = null; data.y = null; }
-      const did = id || ('k-' + codigo.replace(/[^A-Za-z0-9_-]/g, '_'));
-      // cambiar el código arrastra los conductores que cuelgan de él y los enlaces que apuntan a él
-      if (id && d.codigo && d.codigo !== codigo) conds().forEach(n => { if (n.caja === d.codigo) n.caja = codigo; if (n.enlace === d.codigo) n.enlace = codigo; });
-      write('cajas', did, data, () => {
-        if (!id || !placed(data)) { placing = { kind: 'caja', id: did, code: codigo }; view = 'plano'; planta = data.planta; ls('hm.view', view); ls('hm.planta', planta); capas.add('registros'); saveCapas(); closeSheet(); }
-        else { d.codigo = codigo; back(); }
-      });
+      const codigo = $('#f-cod').value.trim().toUpperCase() === String(d.codigo || '').toUpperCase() && id ? d.codigo : $('#f-cod').value.trim().toUpperCase(); if (!codigo) return msg('Indica el código del registro.');
+      const mal = malNombre(codigo, id && casa.cajas.find(k => k.id === id)); if (mal) return msg(esc(mal));
+      const pl = $('#f-pl').value, misma = pl === d.planta && placed(d);
+      const data = { codigo, inst: $('#f-in') ? $('#f-in').value : d.inst, planta: pl, ubicacion: $('#f-ub').value.trim(), aviso: $('#f-av').value.trim(), notas: $('#f-notas').value.trim(), fotos, x: misma ? d.x : null, y: misma ? d.y : null };
+      write('cajas', id, data, k => { if (nuevaAbierta) setAbierto(codigo); if (!placed(k) && plantaDe(k.planta) && (!id || d.planta !== pl)) coloca('caja', k, nuevaAbierta); else if (nuevaAbierta) { quita(); go('abierto'); } else back(codigo); });
     };
   }
 
-  function openCond(d, id) {
+  function openCond(d, id, enVista) {
+    const i = (caja(d.caja) || {}).inst;
     sheet(`<h2>${id ? 'Conductor' : 'Nuevo conductor'} · ${esc(d.caja)}</h2>
       <div class="field"><label for="f-fun">Qué es / adónde va</label><input id="f-fun" value="${esc(d.funcion)}"></div>
       <div class="field"><label for="f-rec">Recorrido (tomas)</label><input id="f-rec" value="${esc(d.recorrido)}" placeholder="HS-C4-L2 → HS-C4-R2 → HS-C5-L2"></div>
       <div class="grid2"><div class="field"><label for="f-est">Estado</label><select id="f-est">${ESTADOS.map(e => `<option value="${e}"${e === d.estado ? ' selected' : ''}>${e === 'desconocido' ? 'sin identificar' : e}</option>`).join('')}</select></div>
-      <div class="field"><label for="f-ty">Tipo</label><select id="f-ty"><option value="">—</option>${opts(CTIPOS, d.tipo)}</select></div></div>
-      <div class="grid2"><div class="field"><label for="f-enl">Conecta con registro</label><select id="f-enl"><option value="">—</option>${cajas().map(k => k.codigo).sort().filter(c => c !== d.caja).map(c => `<option${c === d.enlace ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-      <div class="field"><label for="f-ci">Automático</label><select id="f-ci"><option value="">—</option>${circuitos().map(c => `<option value="${esc(c.pos)}"${c.pos === d.circuito ? ' selected' : ''}>${esc(c.pos)}</option>`).join('')}</select></div></div>
+      <div class="field"><label for="f-ty">Tipo</label><select id="f-ty"><option value="">—</option>${opts([...new Set([...CTIPOS, d.tipo])].filter(Boolean), d.tipo)}</select></div></div>
+      <div class="grid2"><div class="field"><label for="f-enl">Conecta con registro</label><select id="f-enl"><option value="">—</option>${opts([...new Set([...cajas().map(k => k.codigo), d.enlace])].filter(c => c && c !== d.caja).sort(cmp), d.enlace)}</select></div>
+      <div class="field"><label for="f-ci">Automático</label><select id="f-ci"><option value="">—</option>${opts([...new Set([...circuitos(i).map(c => c.pos), d.circuito])].filter(Boolean).sort(cmp), d.circuito)}</select></div></div>
       <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas">${esc(d.notas)}</textarea></div>
       ${actions(id)}`);
-    const back = () => { const code = d.caja; $('#editor').hidden = true; $('#editor').innerHTML = ''; render(); openBox(code); };
+    const back = () => { quita(); render(); if (!enVista && view !== 'pend') openBox(d.caja); };
     wireDel('conductores', id, back);
     $('#cancel').onclick = $('#scrim').onclick = back;
     $('#save').onclick = () => write('conductores', id, { caja: d.caja, orden: +d.orden || 0, funcion: $('#f-fun').value.trim(), recorrido: $('#f-rec').value.trim(), estado: $('#f-est').value, tipo: $('#f-ty').value, enlace: $('#f-enl').value, circuito: $('#f-ci').value, notas: $('#f-notas').value.trim() }, back);
   }
 
-  /* ---------- elementos de los demás sistemas ---------- */
+  /* ---------- elementos ---------- */
+  function abreEl(id) { const e = casa.elementos.find(x => x.id === id); quita(); render(); if (e) openEl({ ...e }, id); }
   function openEl(d, id) {
-    const fotos = (d.fotos || []).slice();
-    const rooms = estancias();
-    const tr = id ? tramosDe(id) : [];
-    const hs = id ? casa.historial.filter(h => h.elemento === id).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))) : [];
-    const prox = proxima(d);
-    sheet(`<h2>${id ? esc(icono(d) + ' ' + nombreEl(d)) : 'Nuevo elemento'}${d.planta ? ' · ' + esc(plantaNombre(d.planta)) : ''}</h2>
-      <div class="grid2"><div class="field"><label for="f-sis">Sistema</label><select id="f-sis">${SIS_KEYS.map(k => `<option value="${k}"${k === d.sistema ? ' selected' : ''}>${esc(SISTEMAS[k].icono + ' ' + SISTEMAS[k].nombre)}</option>`).join('')}</select></div>
-      <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo"></select></div></div>
-      <div class="grid2"><div class="field"><label for="f-nom">Nombre o etiqueta</label><input id="f-nom" value="${esc(d.nombre)}" placeholder="Radiador ventana, Llave general…"></div>
-      <div class="field"><label for="f-est">Estancia</label><input id="f-est" value="${esc(d.estancia)}" list="dl-est"><datalist id="dl-est">${rooms.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div></div>
-      <div class="grid2"><div class="field"><label for="f-pl">Planta</label><select id="f-pl"><option value="">— sin planta —</option>${plantas().map(p => `<option value="${esc(p.id)}"${p.id === d.planta ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></div>
+    if (!insts().length) return openInst();
+    const fotos = (d.fotos || []).map(f => ({ ...f })), prox = proxima(d);
+    const tr = id ? tramosDe(d.nombre) : [], hs = id ? casa.historial.filter(h => h.elemento === d.nombre).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))) : [];
+    sheet(`<h2>${id ? esc(icono(d) + ' ' + d.nombre) : 'Nuevo elemento'}${d.planta ? ' · ' + esc(plantaNombre(d.planta)) : ''}</h2>
+      <div class="grid2"><div class="field"><label for="f-in">Instalación</label><select id="f-in">${insts().map(i => `<option value="${esc(i.nombre)}"${i.nombre === d.inst ? ' selected' : ''}>${esc(SISTEMAS[i.clase].icono + ' ' + i.nombre)}</option>`).join('')}</select></div>
+      <div class="field"><label for="f-tipo">Tipo</label><select id="f-tipo"></select><input id="f-tipo2" placeholder="Escribe el tipo" hidden></div></div>
+      <div class="grid2"><div class="field"><label for="f-nom">Nombre</label><input id="f-nom" value="${esc(d.nombre)}" placeholder="Si lo dejas vacío: tipo + estancia"></div>
+      <div class="field"><label for="f-est">Estancia</label><input id="f-est" value="${esc(d.estancia)}" list="dl-est">${dlEst()}</div></div>
+      <div class="grid2">${selPl(d.planta)}
       <div class="field"><label for="f-es">Estado</label><select id="f-es">${Object.entries(ESTADOS_EL).map(([k, l]) => `<option value="${k}"${k === (d.estado || 'ok') ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas" placeholder="Presión, qué llave corta qué, teléfono del técnico…">${esc(d.notas)}</textarea></div>
+      <div class="field"><label>Fotos</label><div class="fotos" id="fotos"></div></div>
       <div class="grid2"><div class="field"><label for="f-mar">Marca / modelo</label><input id="f-mar" value="${esc(d.marca)}"></div>
       <div class="field"><label for="f-ins">Instalado</label><input id="f-ins" type="date" value="${esc(d.instalado)}"></div></div>
       <div class="grid2"><div class="field"><label for="f-rm">Revisar cada (meses)</label><input id="f-rm" type="number" min="0" inputmode="numeric" value="${esc(d.revisionMeses)}"></div>
       <div class="field"><label for="f-ur">Última revisión</label><input id="f-ur" type="date" value="${esc(d.ultimaRevision)}"></div></div>
       ${prox ? `<p class="hint" style="margin:0">Próxima revisión: <b style="color:var(--fg)">${esc(fmt(prox))}</b></p>` : ''}
-      <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas" placeholder="Presión, contraseñas no; qué llave corta qué, teléfono del técnico…">${esc(d.notas)}</textarea></div>
-      <div class="field"><label>Fotos</label><div class="fotos" id="fotos"></div></div>
-      ${id ? `<h3>Conexiones</h3><div>${tr.map(t => { const o = elem(t.desde === id ? t.hasta : t.desde); if (!o) return ''; return `<div class="cond" style="cursor:default"><span class="top"><span class="ty">${esc(t.tipo || '')}</span><button class="linkto" data-goe="${esc(o.id)}">${t.desde === id ? '→' : '←'} ${esc(icono(o) + ' ' + nombreEl(o))}${o.planta !== d.planta ? ' (' + esc(plantaNombre(o.planta).toLowerCase()) + ')' : ''}</button><button class="edit" data-tr="${esc(t.id)}">Editar</button></span>${t.notas ? `<span class="route">${esc(t.notas)}</span>` : ''}</div>`; }).join('') || '<p class="hint" style="margin:0">Sin conexiones. Une por ejemplo la caldera con el colector, o la llave de paso con lo que corta.</p>'}</div>
+      ${id ? `<h3>Conexiones</h3><div>${tr.map(t => { const sale = t.desde === d.nombre, n = sale ? t.hasta : t.desde, o = elem(n); return `<div class="cond" style="cursor:default"><span class="top">${t.tipo ? `<span class="ty">${esc(t.tipo)}</span>` : ''}${o ? `<button class="linkto" data-goe="${esc(o.id)}">${sale ? '→' : '←'} ${esc(icono(o) + ' ' + n)}${o.planta !== d.planta ? ' (' + esc(plantaNombre(o.planta).toLowerCase()) + ')' : ''}</button>` : `<span>→ ${esc(n)} (no existe)</span>`}<button class="edit" data-tr="${esc(t.id)}">Editar</button></span>${t.notas ? `<span class="route">${esc(t.notas)}</span>` : ''}</div>`; }).join('') || '<p class="hint" style="margin:0">Sin conexiones. Une por ejemplo la caldera con el colector, o la llave de paso con lo que corta.</p>'}</div>
       <h3>Historial</h3><div>${hs.map(logHTML).join('') || '<p class="hint" style="margin:0">Sin anotaciones.</p>'}</div>` : ''}
-      ${actions(id, id ? `<button class="btn" id="addt">+ Conexión</button><button class="btn" id="addh">+ Anotación</button><button class="btn" id="move">${placed(d) ? 'Mover' : 'Colocar'} en el plano</button>` : '')}`);
-    const fillTipos = () => { const s = sis($('#f-sis').value); const ts = Object.keys(s.tipos); $('#f-tipo').innerHTML = ts.map(t => `<option${t === d.tipo ? ' selected' : ''}>${esc(t)}</option>`).join(''); };
-    fillTipos(); $('#f-sis').onchange = fillTipos;
-    fotosWidget($('#fotos'), fotos, 'elemento');
+      ${actions(id, id ? `<button class="btn" id="addt">+ Conexión</button><button class="btn" id="addh">+ Anotación</button>${plantas().length ? `<button class="btn" id="move">${placed(d) ? 'Mover' : 'Colocar'} en el plano</button>` : ''}` : '')}`);
+    const tipo2 = $('#f-tipo2');
+    const fillTipos = () => { const ts = Object.keys(sisI($('#f-in').value).tipos); if (d.tipo && !ts.includes(d.tipo) && $('#f-in').value === d.inst) ts.push(d.tipo); $('#f-tipo').innerHTML = opts(ts, d.tipo) + '<option value="@">Escribir otro…</option>'; ver(); };
+    const ver = () => { tipo2.hidden = $('#f-tipo').value !== '@'; if (!tipo2.hidden) tipo2.focus(); };
+    fillTipos(); $('#f-in').onchange = fillTipos; $('#f-tipo').onchange = ver;
+    fotosWidget($('#fotos'), fotos, d.nombre || 'Elemento', () => { });
     wireDel('elementos', id);
-    const collect = () => ({
-      sistema: $('#f-sis').value, tipo: $('#f-tipo').value, nombre: $('#f-nom').value.trim(), estancia: $('#f-est').value.trim(), planta: $('#f-pl').value,
-      estado: $('#f-es').value, marca: $('#f-mar').value.trim(), instalado: $('#f-ins').value, revisionMeses: $('#f-rm').value ? +$('#f-rm').value : '',
-      ultimaRevision: $('#f-ur').value, notas: $('#f-notas').value.trim(), fotos,
-      x: placed(d) && $('#f-pl').value === d.planta ? +d.x : null, y: placed(d) && $('#f-pl').value === d.planta ? +d.y : null
-    });
-    const guarda = after => { const data = collect(); ls('hm.sistema', data.sistema); capas.add(data.sistema); saveCapas(); write('elementos', id, data, after); return data; };
+    const yo = id && casa.elementos.find(e => e.id === id);
+    // devuelve los datos, o null si el nombre no vale (y lo dice)
+    const collect = () => {
+      const tipo = $('#f-tipo').value === '@' ? tipo2.value.trim() : $('#f-tipo').value, estancia = $('#f-est').value.trim(), pl = $('#f-pl').value, misma = pl === d.planta && placed(d);
+      let nombre = $('#f-nom').value.trim(); if (!nombre) nombre = libre([tipo === 'Otro' || !tipo ? $('#f-in').value + ' elemento' : tipo.replace(/ ?\/ ?/g, ' o '), estancia].filter(Boolean).join(' '), yo);
+      const mal = malNombre(nombre, yo); if (mal) { msg(esc(mal)); return null; }
+      if (yo && nombre !== yo.nombre && norm(nombre) === norm(yo.nombre)) { msg('Cambia algo más que mayúsculas o acentos: muchos discos no los distinguen.'); return null; }
+      return { inst: $('#f-in').value, tipo, nombre, estancia, planta: pl, estado: $('#f-es').value, marca: $('#f-mar').value.trim(), instalado: $('#f-ins').value, revisionMeses: +$('#f-rm').value || '', ultimaRevision: $('#f-ur').value, notas: $('#f-notas').value.trim(), fotos, x: misma ? d.x : null, y: misma ? d.y : null };
+    };
+    const guarda = after => { const data = collect(); if (!data) return; lsc('inst', data.inst); muestra('i:' + data.inst); write('elementos', id, data, after); };
     $('#cancel').onclick = $('#scrim').onclick = () => { selId = null; closeSheet(); };
-    $('#save').onclick = () => { selId = null; guarda(); };
-    if (id) {
-      $('#move').onclick = () => { const data = guarda(() => { }); if (!data.planta) return msg('Elige primero la planta.'); placing = { kind: 'el', id }; view = 'plano'; planta = data.planta; ls('hm.view', view); ls('hm.planta', planta); closeSheet(); };
-      $('#addt').onclick = () => { guarda(() => { }); openTramo({ desde: id, sistema: $('#f-sis').value }); };
-      $('#addh').onclick = () => { guarda(() => { }); openNota({ fecha: hoy(), sistema: $('#f-sis').value, elemento: id }, null, () => reopenEl(id)); };
-      document.querySelectorAll('.sheet [data-goe]').forEach(b => b.onclick = () => { guarda(() => { }); const o = elem(b.dataset.goe); $('#editor').hidden = true; $('#editor').innerHTML = ''; if (placed(o) && o.planta) { capas.add(o.sistema); saveCapas(); go('plano', { planta: o.planta, sel: o.id }); } else render(); reopenEl(o.id); });
-      document.querySelectorAll('.sheet [data-tr]').forEach(b => b.onclick = () => { guarda(() => { }); const t = casa.tramos.find(x => x.id === b.dataset.tr); openTramo({ ...t }, t.id); });
-      document.querySelectorAll('.sheet [data-h]').forEach(b => b.onclick = () => { guarda(() => { }); const h = casa.historial.find(x => x.id === b.dataset.h); openNota({ ...h }, h.id, () => reopenEl(id)); });
-    } else if (d.x === null || d.x === undefined) {
-      // alta desde la lista: al guardar, se ofrece colocarlo en el plano directamente
-      $('#save').onclick = () => { const data = collect(); guarda(nid => { if (data.planta && plantaDe(data.planta)) { placing = { kind: 'el', id: nid }; view = 'plano'; planta = data.planta; ls('hm.view', view); } closeSheet(); }); };
-    }
+    $('#save').onclick = () => { selId = null; guarda(e => { if (!id && !placed(e) && plantaDe(e.planta)) coloca('el', e); else closeSheet(); }); };
+    if (!id) return;
+    const mv = $('#move'); if (mv) mv.onclick = () => guarda(e => coloca('el', e));
+    $('#addt').onclick = () => guarda(e => openTramo({ desde: e.nombre }, null, id));
+    $('#addh').onclick = () => guarda(e => openNota({ fecha: hoy(), inst: e.inst, elemento: e.nombre }, null, () => abreEl(id)));
+    document.querySelectorAll('.sheet [data-goe]').forEach(b => b.onclick = () => guarda(() => { const o = casa.elementos.find(x => x.id === b.dataset.goe); if (view === 'plano' && placed(o) && plantaDe(o.planta)) { muestra('i:' + o.inst); quita(); go('plano', { planta: o.planta, sel: o.id }); } abreEl(o.id); }));
+    document.querySelectorAll('.sheet [data-tr]').forEach(b => b.onclick = () => guarda(() => { const t = casa.tramos.find(x => x.id === b.dataset.tr); openTramo({ ...t }, t.id, id); }));
+    document.querySelectorAll('.sheet [data-h]').forEach(b => b.onclick = () => guarda(() => { const h = casa.historial.find(x => x.id === b.dataset.h); openNota({ ...h }, h.id, () => abreEl(id)); }));
   }
-  function reopenEl(id) { const e = elem(id); $('#editor').hidden = true; $('#editor').innerHTML = ''; render(); if (e) openEl({ ...e }, id); }
 
-  function openTramo(d, id) {
-    const from = elem(d.desde);
-    const s = d.sistema || (from && from.sistema) || 'otros';
-    const cand = casa.elementos.filter(e => e.id !== d.desde).sort((a, b) => (a.sistema === s ? 0 : 1) - (b.sistema === s ? 0 : 1) || plantaNombre(a.planta).localeCompare(plantaNombre(b.planta), 'es') || nombreEl(a).localeCompare(nombreEl(b), 'es'));
-    sheet(`<h2>${id ? 'Conexión' : 'Nueva conexión'} desde ${esc(from ? icono(from) + ' ' + nombreEl(from) : '?')}</h2>
-      <div class="field"><label for="f-ha">Hasta</label><select id="f-ha"><option value="">— elige —</option>${cand.map(e => `<option value="${esc(e.id)}"${e.id === d.hasta ? ' selected' : ''}>${esc(icono(e) + ' ' + nombreEl(e) + ' · ' + plantaNombre(e.planta) + (e.estancia ? ' · ' + e.estancia : ''))}</option>`).join('')}</select></div>
-      <div class="field"><label for="f-tt">Tipo</label><select id="f-tt">${opts(sis(s).tramos, d.tipo)}</select></div>
+  function openTramo(d, id, vuelve) {
+    const from = elem(d.desde), inst = from ? from.inst : '';
+    const cand = casa.elementos.filter(e => e !== from).sort((a, b) => (a.inst === inst ? 0 : 1) - (b.inst === inst ? 0 : 1) || cmp(a.nombre, b.nombre));
+    sheet(`<h2>${id ? 'Conexión' : 'Nueva conexión'} desde ${esc(from ? icono(from) + ' ' + from.nombre : d.desde)}</h2>
+      <div class="field"><label for="f-ha">Hasta</label><select id="f-ha"><option value="">— elige —</option>${cand.map(e => `<option value="${esc(e.nombre)}"${e.nombre === d.hasta ? ' selected' : ''}>${esc(icono(e) + ' ' + e.nombre + ' · ' + plantaNombre(e.planta))}</option>`).join('')}</select></div>
+      <div class="field"><label for="f-tt">Tipo</label><select id="f-tt">${opts([...new Set([...sisI(inst).tramos, d.tipo])].filter(Boolean), d.tipo)}</select></div>
       <div class="field"><label for="f-notas">Notas</label><textarea id="f-notas" placeholder="Por dónde va, diámetro, material…">${esc(d.notas)}</textarea></div>
       ${actions(id)}`);
-    const back = () => reopenEl(d.desde);
+    const back = () => abreEl(vuelve);
     wireDel('tramos', id, back);
     $('#cancel').onclick = $('#scrim').onclick = back;
-    $('#save').onclick = () => { const h = $('#f-ha').value; if (!h) return msg('Elige el otro extremo de la conexión.'); write('tramos', id, { desde: d.desde, hasta: h, sistema: s, tipo: $('#f-tt').value, notas: $('#f-notas').value.trim() }, back); };
+    $('#save').onclick = () => { const h = $('#f-ha').value; if (!h) return msg('Elige el otro extremo de la conexión.'); write('tramos', id, { desde: d.desde, hasta: h, tipo: $('#f-tt').value, notas: $('#f-notas').value.trim() }, back); };
   }
 
   function openNota(d, id, after) {
-    const sysOpts = [...SIS_KEYS.map(k => [k, SISTEMAS[k].corto]), ['cuadro', 'Cuadro eléctrico'], ['general', 'General']];
-    const fillEls = () => { const s = $('#f-sis').value; const els = casa.elementos.filter(e => e.sistema === s); $('#f-el').innerHTML = `<option value="">— ninguno —</option>` + els.map(e => `<option value="${esc(e.id)}"${e.id === d.elemento ? ' selected' : ''}>${esc(icono(e) + ' ' + nombreEl(e) + ' · ' + plantaNombre(e.planta))}</option>`).join(''); $('#f-el').disabled = !els.length; };
+    const fillEls = () => { const s = $('#f-in').value, els = casa.elementos.filter(e => !s || e.inst === s).sort((a, b) => cmp(a.nombre, b.nombre)).map(e => e.nombre), regs = cajas().filter(k => !s || k.inst === s).map(k => k.codigo).sort(cmp); $('#f-el').innerHTML = `<option value="">— ninguno —</option>${opts([...new Set([...els, ...regs, d.elemento])].filter(Boolean), d.elemento)}`; };
     sheet(`<h2>${id ? 'Anotación' : 'Nueva anotación'}</h2>
       <div class="grid2"><div class="field"><label for="f-fe">Fecha</label><input id="f-fe" type="date" value="${esc(d.fecha)}"></div>
-      <div class="field"><label for="f-sis">Sistema</label><select id="f-sis">${sysOpts.map(([k, l]) => `<option value="${k}"${k === d.sistema ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>
-      <div class="field"><label for="f-el">Elemento</label><select id="f-el"></select></div>
+      <div class="field"><label for="f-in">Instalación</label><select id="f-in"><option value="">General</option>${opts([...new Set([...insts().map(i => i.nombre), d.inst])].filter(Boolean), d.inst)}</select></div></div>
+      <div class="field"><label for="f-el">Elemento o registro</label><select id="f-el"></select></div>
       <div class="field"><label for="f-tx">Qué se hizo / qué pasó</label><textarea id="f-tx" placeholder="Revisión anual de la caldera, cambio de purgador, fuga en…">${esc(d.texto)}</textarea></div>
       <div class="grid2"><div class="field"><label for="f-qu">Quién</label><input id="f-qu" value="${esc(d.quien)}" list="dl-qu"><datalist id="dl-qu">${[...new Set(casa.historial.map(h => h.quien).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
       <div class="field"><label for="f-co">Coste (€)</label><input id="f-co" inputmode="decimal" value="${esc(d.coste)}"></div></div>
       <label class="check"><input type="checkbox" id="f-rv"${d.revision ? ' checked' : ''}> Cuenta como revisión del elemento (actualiza su «última revisión»)</label>
       ${actions(id)}`);
-    fillEls(); $('#f-sis').onchange = fillEls;
+    fillEls(); $('#f-in').onchange = fillEls;
     const back = after || closeSheet;
     wireDel('historial', id, back);
     $('#cancel').onclick = $('#scrim').onclick = back;
     $('#save').onclick = () => {
-      const data = { fecha: $('#f-fe').value || hoy(), sistema: $('#f-sis').value, elemento: $('#f-el').value, texto: $('#f-tx').value.trim(), quien: $('#f-qu').value.trim(), coste: $('#f-co').value.trim(), revision: $('#f-rv').checked };
+      const data = { fecha: $('#f-fe').value || hoy(), inst: $('#f-in').value, elemento: $('#f-el').value, texto: $('#f-tx').value.trim(), quien: $('#f-qu').value.trim(), coste: $('#f-co').value.trim(), revision: $('#f-rv').checked };
       if (!data.texto) return msg('Escribe qué se hizo.');
-      if (data.revision && data.elemento) { const e = elem(data.elemento); if (e && (!e.ultimaRevision || e.ultimaRevision < data.fecha)) { e.ultimaRevision = data.fecha; if (e.estado === 'revisar') e.estado = 'ok'; } }
+      const e = data.revision && elem(data.elemento);
+      if (e && (!e.ultimaRevision || e.ultimaRevision < data.fecha)) write('elementos', e.id, { ultimaRevision: data.fecha, estado: e.estado === 'revisar' ? 'ok' : e.estado }, () => { }, 'revisión');
       write('historial', id, data, back);
     };
   }
 
-  /* ---------- fotos ---------- */
-  async function fotoUrl(name) {
-    if (fotoUrls[name]) return fotoUrls[name];
-    return fotoUrls[name] = URL.createObjectURL(await leeArchivo(name));
-  }
-  function fotosWidget(box, list, prefijo) {
+  /* ---------- imágenes ---------- */
+  // Se nombran como en MindMap: ![[archivo.jpg]]. Se busca primero en adjuntos/ y luego en toda la casa.
+  async function url(n) { if (urls[n]) return urls[n]; const c = casa, r = c.archivos.get(n.toLowerCase()) || (n.includes('/') ? n : 'adjuntos/' + n), u = URL.createObjectURL(await (await archivo(c.dir, r)).getFile()); if (c === casa) urls[n] = u; return u; }
+  function limpiaUrls() { Object.values(urls).forEach(u => URL.revokeObjectURL(u)); urls = {}; }
+  // list: [{f, nota}]; cambia(list) se llama tras cada cambio. Sin `cambia`, solo se ven.
+  function fotosWidget(box, list, nombre, cambia) {
     const draw = () => {
-      box.innerHTML = list.map((f, i) => `<span class="foto" data-i="${i}" role="button" tabindex="0" aria-label="Ver foto"><img alt="">${prefijo ? `<button class="rm" data-rm="${i}" aria-label="Quitar foto">✕</button>` : ''}</span>`).join('') +
-        (prefijo ? `<label class="addfoto">+ Foto<input type="file" accept="image/*" multiple></label>` : '');
-      box.querySelectorAll('.foto').forEach(s => { const n = list[+s.dataset.i]; fotoUrl(n).then(u => { const im = s.querySelector('img'); if (im) im.src = u; }).catch(() => { s.title = 'No se encuentra ' + n; }); s.onclick = ev => { if (ev.target.closest('.rm')) return; lightbox(n); }; });
-      box.querySelectorAll('[data-rm]').forEach(b => b.onclick = ev => { ev.stopPropagation(); list.splice(+b.dataset.rm, 1); draw(); });
+      box.innerHTML = list.map((f, i) => `<figure><span class="foto" data-i="${i}" role="button" tabindex="0" aria-label="Ver foto"><img alt="">${cambia ? `<button class="rm" data-rm="${i}" aria-label="Quitar foto">✕</button>` : ''}</span>${cambia ? `<input data-pie="${i}" value="${esc(f.nota)}" placeholder="Pie de foto" aria-label="Pie de foto">` : f.nota ? `<figcaption>${esc(f.nota)}</figcaption>` : ''}</figure>`).join('') +
+        (cambia ? '<label class="addfoto"><span>+ Foto</span><input type="file" accept="image/*" multiple></label>' : '');
+      box.querySelectorAll('.foto').forEach(s => { const n = list[+s.dataset.i].f; url(n).then(u => { s.querySelector('img').src = u; }).catch(() => { s.classList.add('no'); s.title = 'No se encuentra ' + n; }); s.onclick = ev => { if (!ev.target.closest('.rm')) lightbox(n); }; });
+      box.querySelectorAll('[data-rm]').forEach(b => b.onclick = ev => { ev.stopPropagation(); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Quitar?'; b.classList.add('sure'); return; } list.splice(+b.dataset.rm, 1); draw(); cambia(list); });
+      box.querySelectorAll('[data-pie]').forEach(i => { i.oninput = () => { list[+i.dataset.pie].nota = i.value; }; i.onchange = () => { list[+i.dataset.pie].nota = i.value.trim(); cambia(list); }; });
       const inp = box.querySelector('input[type=file]');
       if (inp) inp.onchange = async () => {
-        for (const f of inp.files) {
-          try { box.querySelector('.addfoto').firstChild.textContent = 'Guardando…'; list.push(await guardaFoto(f, prefijo)); }
-          catch (e) { msg('No se pudo guardar la foto: ' + esc(e.message)); }
-        }
-        draw();
+        const fs = [...inp.files]; let mal = '';
+        for (const [i, f] of fs.entries()) { box.querySelector('.addfoto span').textContent = `Guardando ${i + 1}/${fs.length}…`; try { list.push({ f: await guardaImg(f, nombre, 1800), nota: '' }); } catch (e) { mal = e.message; } }
+        draw(); cambia(list); if (mal) setStatus('No se pudo guardar alguna foto: ' + mal, true);
       };
     };
     draw();
   }
-  async function guardaFoto(file, prefijo) {
-    // Reducir antes de guardar: una foto de móvil pesa 4–8 MB y en una carpeta de Drive se nota mucho.
-    let blob = file;
-    try {
-      const bmp = await createImageBitmap(file);
-      const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)) || file;
+  // Se reduce antes de guardar: una foto de móvil pesa 4–8 MB y en una carpeta de Drive se nota mucho.
+  async function guardaImg(file, nombre, max) {
+    const c0 = casa; let blob = file, ext = (/\.([a-z0-9]{2,5})$/i.exec(file.name || '') || [0, 'jpg'])[1].toLowerCase();
+    if (file.type !== 'image/svg+xml') try {
+      const bmp = await createImageBitmap(file), k = max / Math.max(bmp.width, bmp.height);
+      if (k < 1 || !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+        const c = document.createElement('canvas'), r = Math.min(1, k); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+        const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); if (b) { blob = b; ext = 'jpg'; }
+      }
     } catch (e) { }
-    const name = `fotos/${prefijo}-${uid()}.jpg`;
-    await escribe(name, blob);
-    return name;
+    const n = `${limpia(nombre)} ${sello()}-${Math.random().toString(36).slice(2, 5)}.${ext}`;
+    await escribe(c0.dir, 'adjuntos/' + n, blob); c0.archivos.set(n.toLowerCase(), 'adjuntos/' + n);
+    return n;
   }
-  function lightbox(name) {
-    const lb = $('#lightbox'); lb.innerHTML = `<div class="lb"><img alt=""><button class="btn">Cerrar</button></div>`; lb.hidden = false; marca();
-    fotoUrl(name).then(u => lb.querySelector('img').src = u);
+  function lightbox(n) {
+    const lb = $('#lightbox'); lb.innerHTML = '<div class="lb"><img alt=""><button class="btn">Cerrar</button></div>'; lb.hidden = false; marca();
+    url(n).then(u => { const i = lb.querySelector('img'); if (i) i.src = u; }).catch(() => { });
     lb.onclick = () => { lb.hidden = true; lb.innerHTML = ''; };
   }
 
   /* ---------- carpeta (File System Access API) ---------- */
-  function idb() {
-    return new Promise((res, rej) => { const r = indexedDB.open('homemanager-fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  }
+  function idb() { return new Promise((res, rej) => { const r = indexedDB.open('homemanager-fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
   async function rememberRoot(h) { try { const d = await idb(); d.transaction('h', 'readwrite').objectStore('h').put(h, 'root'); } catch (e) { } }
   async function recallRoot() { try { const d = await idb(); return await new Promise(r => { const q = d.transaction('h').objectStore('h').get('root'); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); } catch (e) { return null; } }
-  async function permiso(h, pedir) { const mode = 'readwrite'; if (await h.queryPermission({ mode }) === 'granted') return true; return pedir && (await h.requestPermission({ mode })) === 'granted'; }
+  async function permiso(h, pedir) { if (!h.queryPermission) return true; const mode = 'readwrite'; if (await h.queryPermission({ mode }) === 'granted') return true; return !!pedir && (await h.requestPermission({ mode })) === 'granted'; }
 
-  async function dirDe(path, crear) { const parts = path.split('/'); let d = root; for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: !!crear }); return [d, parts[parts.length - 1]]; }
-  async function leeArchivo(path) { const [d, n] = await dirDe(path); return (await d.getFileHandle(n)).getFile(); }
-  async function escribe(path, data) { const [d, n] = await dirDe(path, true); const fh = await d.getFileHandle(n, { create: true }); const w = await fh.createWritable(); await w.write(data); await w.close(); }
+  const falta = e => e.name === 'NotFoundError';
+  async function dirEn(d, ruta, crear) { for (const p of ruta.split('/').filter(Boolean)) d = await d.getDirectoryHandle(p, { create: !!crear }); return d; }
+  async function archivo(d, ruta, crear) { return (await dirEn(d, dirOf(ruta), crear)).getFileHandle(ruta.split('/').pop(), { create: !!crear }); }
+  async function leeTxt(d, ruta) { try { return await (await (await archivo(d, ruta)).getFile()).text(); } catch (e) { if (falta(e)) return null; throw e; } }
+  async function escribe(d, ruta, data) { const h = await archivo(d, ruta, true), w = await h.createWritable(); try { await w.write(data); await w.close(); } catch (e) { try { await w.abort(); } catch (x) { } throw e; } return h.getFile(); }
+  async function existe(d, ruta) { try { const p = await dirEn(d, dirOf(ruta)), n = ruta.split('/').pop(); try { await p.getDirectoryHandle(n); return true; } catch (e) { if (falta(e)) { await p.getFileHandle(n); } return true; } } catch (e) { if (falta(e)) return false; throw e; } }
+  async function quitaArchivo(d, ruta) { await (await dirEn(d, dirOf(ruta))).removeEntry(ruta.split('/').pop()); }
+  async function moverArchivo(d, a, b) { if (await existe(d, b)) throw new Error(`ya existe ${b}`); await escribe(d, b, await (await archivo(d, a)).getFile()); await quitaArchivo(d, a); }
+  // Copia el árbol entero y solo entonces borra el original: si algo falla a medias, no se pierde nada.
+  async function moverDir(d, a, b) {
+    if (await existe(d, b)) throw new Error(`ya existe ${b}`);
+    const copia = async (o, r) => { const t = await dirEn(d, r, true); for await (const [n, h] of o.entries()) if (h.kind === 'directory') await copia(h, r + '/' + n); else await escribe(t, n, await h.getFile()); };
+    await copia(await dirEn(d, a), b);
+    await (await dirEn(d, dirOf(a))).removeEntry(a.split('/').pop(), { recursive: true });
+  }
+  async function aPapelera(d, ruta) { let r = 'papelera/' + ruta; if (await existe(d, r)) r = r.replace(/(\.[^./]*)?$/, x => ' ' + sello() + x); await moverArchivo(d, ruta, r); }
+
+  // Recorre una casa: notas .md y resto de archivos. No entra en lo borrado, lo archivado ni las copias.
+  const NO_ENTRA = ['papelera', 'archived', 'copias'];
+  async function arbol(d) {
+    const md = [], otros = [], anda = async (h, r) => { const sub = []; for await (const [n, x] of h.entries()) { if (n[0] === '.' || (!r && NO_ENTRA.includes(n.toLowerCase()))) continue; if (x.kind === 'directory') sub.push(anda(x, r + n + '/')); else (/\.md$/i.test(n) ? md : otros).push([r + n, x]); } await Promise.all(sub); };
+    await anda(d, ''); return { md, otros };
+  }
+  async function enLotes(l, fn) { const c = l.slice(), out = []; await Promise.all(Array.from({ length: 8 }, async () => { let x; while ((x = c.pop())) out.push(await fn(x)); })); return out; }
+  const firmaDe = f => f.lastModified + ':' + f.size;
 
   async function pickRoot() {
     if (pickerBusy) return; pickerBusy = true;
     try {
       const h = await window.showDirectoryPicker({ mode: 'readwrite', id: 'homemanager', startIn: 'documents' });
-      root = h; await rememberRoot(h); await cargaCasa();
+      if (casa && !(await cierraCasa())) return;
+      root = h; await rememberRoot(h); await cargaRaiz();
     } catch (e) { if (e.name !== 'AbortError') setStatus('No se pudo abrir la carpeta: ' + e.message, true); }
     finally { pickerBusy = false; }
   }
 
-  function normaliza(c) {
-    c = c && typeof c === 'object' ? c : {};
-    c.schemaVersion = c.schemaVersion || 1;
-    c.casa = c.casa || { nombre: 'Mi casa' };
-    c.plantas = Array.isArray(c.plantas) ? c.plantas : [];
-    c.electrico = c.electrico || {};
-    ELEC.forEach(k => { if (!Array.isArray(c.electrico[k])) c.electrico[k] = []; });
-    ['elementos', 'tramos', 'historial'].forEach(k => { if (!Array.isArray(c[k])) c[k] = []; });
+  // ¿Esta carpeta es una casa? Lo es si tiene dentro una nota con «tipo: casa».
+  async function mira(h, raiz) {
+    const md = []; let viejo = false;
+    for await (const [n, x] of h.entries()) if (x.kind === 'file') { if (/\.md$/i.test(n)) md.push(x); else if (n === 'casa.json') viejo = true; }
+    md.sort((a, b) => (base(b.name) === h.name) - (base(a.name) === h.name));
+    for (const x of md) { const p = parte(await (await x.getFile()).text()); if (norm(prop(p.fm, 'tipo')) === 'casa') return { nombre: h.name, dir: h, raiz, resumen: secciones(p.cuerpo, []).notas.split('\n')[0].slice(0, 80) }; }
+    return viejo ? { nombre: h.name, dir: h, raiz, viejo: true } : null;
+  }
+  // abre: nombre de la casa que abrir; sin él, la última que se usó en esta carpeta
+  async function cargaRaiz(abre) {
+    setStatus('Leyendo la carpeta…'); casa = null; limpiaUrls(); $('#tabs').hidden = $('#abar').hidden = true; $('#view').innerHTML = '';
+    try {
+      const yo = await mira(root, true); casas = yo ? [yo] : [];
+      if (!yo || yo.viejo) { const l = []; for await (const [n, h] of root.entries()) if (h.kind === 'directory' && n[0] !== '.' && !NO_ENTRA.includes(n.toLowerCase())) l.push(h); casas = casas.concat((await enLotes(l, h => mira(h))).filter(Boolean).sort((a, b) => cmp(a.nombre, b.nombre))); }
+      setStatus('');
+      const n = abre || ls('hm.ultima.' + root.name), c = unica() && !casas[0].viejo ? casas[0] : casas.find(x => !x.viejo && !x.raiz && x.nombre === n);
+      if (c) await abreCasa(c); else render();
+    } catch (e) { setStatus('No se pudo leer la carpeta: ' + e.message, true); renderCasas(); }
+  }
+  async function leeCasa(x) {
+    const t = await arbol(x.dir), firma = new Map();
+    const arch = await enLotes(t.md, async ([ruta, h]) => { const f = await h.getFile(); firma.set(ruta, firmaDe(f)); return { ruta, texto: await f.text() }; });
+    const c = construye(x.nombre, arch); c.dir = x.dir; c.firma = firma;
+    // si un nombre se repite manda el de adjuntos/
+    t.otros.sort((a, b) => a[0].startsWith('adjuntos/') - b[0].startsWith('adjuntos/')).forEach(([r]) => { c.archivos.set(r.split('/').pop().toLowerCase(), r); c.archivos.set(r.toLowerCase(), r); });
     return c;
   }
-
-  async function cargaCasa(aviso) {
-    setStatus('Leyendo la carpeta…'); setSync('Carpeta: ' + root.name);
-    let f;
-    try { f = await (await root.getFileHandle('casa.json')).getFile(); }
-    catch (e) {
-      if (e.name !== 'NotFoundError') { setStatus('No se pudo leer casa.json: ' + e.message, true); return; }
-      casa = null; $('#tabs').hidden = true; setStatus('');
-      const v = $('#view');
-      v.innerHTML = `<div class="hero"><h2>La carpeta «${esc(root.name)}» no tiene casa.json</h2><p>Puedes empezar una casa nueva aquí (se crearán <code>casa.json</code>, <code>planos/</code> y <code>fotos/</code>), o elegir la carpeta donde ya la tienes.</p><div class="row-b"><button class="btn primary" id="nueva">Crear casa aquí</button><button class="btn" id="otra">Elegir otra carpeta</button></div></div>`;
-      $('#nueva').onclick = async () => { casa = normaliza({ casa: { nombre: 'Mi casa' } }); await escribe('casa.json', JSON.stringify(casa, null, 1)); await cargaCasa(); go('ajustes'); };
-      $('#otra').onclick = pickRoot;
-      return;
+  async function abreCasa(x, aviso) {
+    setStatus(`Leyendo «${x.nombre}»…`);
+    let c; try { c = await leeCasa(x); } catch (e) { setStatus(`No se pudo leer «${x.nombre}»: ` + e.message, true); return false; }
+    const misma = casa && casa.nombre === c.nombre; casa = c; limpiaUrls(); placing = null;
+    if (!misma) {
+      const js = (k, d) => { try { return JSON.parse(lsc(k)) || d; } catch (e) { return d; } };
+      view = lsc('view') || ''; planta = lsc('planta') || ''; ocultas = new Set(js('ocultas', [])); abierto = lsc('abierto') || ''; recent = js('recent', []);
+      filt = q = qs = pickQ = instFilt = mantFilt = routeTo = instE = ''; selId = null; pickMode = false;
     }
-    try { casa = normaliza(JSON.parse(await f.text())); }
-    catch (e) { setStatus('casa.json está dañado y no se puede leer (' + e.message + '). Recupera una copia de la carpeta «copias».', true); return; }
-    lastMod = f.lastModified; backedUp = false;
-    Object.keys(planUrls).forEach(k => { if (planUrls[k]) URL.revokeObjectURL(planUrls[k]); delete planUrls[k]; });
-    setStatus(''); setSync('Carpeta: ' + root.name);
-    if (aviso) flash('Datos releídos de la carpeta.');
-    if (view !== 'cuadro') marca();
-    render();
+    ls('hm.ultima.' + root.name, unica() ? '' : c.nombre); setSync('Carpeta: ' + root.name);
+    setStatus(''); if (c.avisos.length) setStatus(c.avisos.length === 1 ? c.avisos[0] : `Hay ${c.avisos.length} notas que revisar: mira Ajustes.`, true); else if (aviso) flash(aviso);
+    marca(); render(); return true;
+  }
+  async function cierraCasa() {
+    try { await vuelca(); } catch (e) { return false; }
+    ls('hm.ultima.' + root.name, ''); quita(); await cargaRaiz('\u0000'); return true;
+  }
+  // Operaciones que tocan carpetas enteras: guarda lo pendiente, hace el cambio y relee del disco.
+  let ocupado = false;
+  async function conDisco(err, fn) {
+    if (ocupado) return; ocupado = true; const x = { nombre: casa.nombre, dir: casa.dir };
+    try {
+      await vuelca(); const b = $('#save'); if (b) b.disabled = true;
+      const n = await fn(); quita();
+      if (n) await cargaRaiz(n); else await abreCasa(x, 'Hecho.');
+    } catch (e) { setStatus(err + ': ' + e.message, true); quita(); await abreCasa(x); setStatus(err + ': ' + e.message, true); }
+    finally { ocupado = false; }
+  }
+
+  async function creaCasa(c) {
+    const d = await root.getDirectoryHandle(c.nombre, { create: true });
+    // la nota de la casa va la última: si algo falla antes, la carpeta a medias no cuenta como casa
+    const m = [...serializa(c)]; for (const [r, x] of [...m.slice(1), m[0]]) await escribe(d, r, x.t);
+    return d;
+  }
+
+  /* ---------- convertir el casa.json antiguo ---------- */
+  function deJson(j, nombre) {
+    const c = vacia(nombre), copias = new Map(), E = j.electrico || {}, A = x => Array.isArray(x) ? x : [];
+    const img = r => { if (!r) return ''; const n = limpia(r.split('/').pop()); copias.set(r, 'adjuntos/' + n); return n; };
+    const fotos = l => A(l).map(f => typeof f === 'string' ? { f: img(f), nota: '' } : { f: img(f.archivo), nota: f.nota || '' });
+    const antes = casa; casa = c; // libre() y malNombre() miran la casa en curso
+    try {
+      const pl = {}, cod = {}, el = {}, ins = {};
+      const inst = k => { k = SISTEMAS[k] ? k : 'otros'; if (!ins[k]) { ins[k] = libre(SISTEMAS[k].corto); c.instalaciones.push({ id: uid(), nombre: ins[k], clase: k, notas: '' }); } return ins[k]; };
+      const xy = r => placed(r) ? { x: +r.x, y: +r.y } : { x: null, y: null };
+      A(j.plantas).forEach(p => { const n = libre(p.nombre || p.id); pl[p.id] = n; c.plantas.push({ id: uid(), nombre: n, nota: p.nota || '', plano: img(p.plano) }); });
+      c.notas = [(j.casa || {}).notas || ''].join('').trim();
+      const hayE = ['circuitos', 'puntos', 'cajas', 'conductores'].some(k => A(E[k]).length), iE = hayE ? inst('electrico') : '';
+      A(E.circuitos).forEach(x => c.circuitos.push({ id: uid(), inst: iE, pos: x.pos, tipo: x.tipo || 'Automático', desc: x.desc || '', notas: x.notas || '', dudoso: !!x.dudoso }));
+      A(E.puntos).forEach(x => c.puntos.push({ id: uid(), inst: iE, planta: pl[x.planta] || '', ...xy(x), tipo: x.tipo || '', circuito: x.circuito || '', estancia: x.estancia || '', notas: x.notas || '' }));
+      const reg = x => { const n = cod[x.codigo] = libre(x.codigo || 'Sin registro'); c.cajas.push({ id: uid(), inst: iE, codigo: n, planta: pl[x.planta] || '', ...xy(x), ubicacion: x.ubicacion || '', aviso: x.aviso || '', notas: x.notas || '', fotos: fotos(x.fotos) }); };
+      A(E.cajas).forEach(reg);
+      A(E.conductores).forEach(x => { if (!cod[x.caja]) reg({ codigo: x.caja, notas: 'Creado al convertir: tenía conductores pero no ficha.' }); });
+      A(E.conductores).forEach((x, i) => c.conductores.push({ id: uid(), caja: cod[x.caja], orden: (+x.orden || 0) + i / 1e4, funcion: x.funcion || '', recorrido: x.recorrido || '', estado: ESTADOS.includes(x.estado) ? x.estado : 'desconocido', tipo: x.tipo || '', enlace: cod[x.enlace] || x.enlace || '', circuito: x.circuito || '', notas: x.notas || '' }));
+      A(j.elementos).forEach(x => { const i = inst(x.sistema), n = libre(x.nombre || [x.tipo, x.estancia].filter(Boolean).join(' ')); el[x.id] = n; c.elementos.push({ id: uid(), inst: i, nombre: n, tipo: x.tipo || '', planta: pl[x.planta] || '', ...xy(x), estancia: x.estancia || '', estado: x.estado || 'ok', marca: x.marca || '', instalado: x.instalado || '', revisionMeses: x.revisionMeses || '', ultimaRevision: x.ultimaRevision || '', notas: x.notas || '', fotos: fotos(x.fotos) }); });
+      A(j.tramos).forEach(t => { if (el[t.desde] && el[t.hasta]) c.tramos.push({ id: uid(), desde: el[t.desde], hasta: el[t.hasta], tipo: t.tipo || '', notas: t.notas || '' }); });
+      A(j.historial).forEach(h => c.historial.push({ id: uid(), fecha: h.fecha || '', inst: h.sistema === 'general' || !h.sistema ? '' : inst(h.sistema === 'cuadro' ? 'electrico' : h.sistema), elemento: el[h.elemento] || cod[h.elemento] || '', texto: h.texto || '', quien: h.quien || '', coste: h.coste || '', revision: !!h.revision }));
+    } finally { casa = antes; }
+    return { c, copias };
+  }
+  async function convierte(x) {
+    try {
+      setStatus('Convirtiendo casa.json…'); const j = JSON.parse(await leeTxt(x.dir, 'casa.json'));
+      let n = limpia((j.casa || {}).nombre) || 'Mi casa', i = 2; const b = n; while (await existe(root, n)) n = b + ' ' + i++;
+      const { c, copias } = deJson(j, n), d = await root.getDirectoryHandle(n, { create: true }), mal = [];
+      for (const [a, z] of copias) try { await escribe(d, z, await (await archivo(x.dir, a)).getFile()); } catch (e) { mal.push(a); }
+      await creaCasa(c); await cargaRaiz(n);
+      setStatus(`Convertida en la carpeta «${n}». El casa.json original no se ha tocado.` + (mal.length ? ` No se pudieron copiar ${mal.length} imágenes: ${mal.slice(0, 3).join(', ')}.` : ''), !!mal.length, !mal.length);
+    } catch (e) { setStatus('No se pudo convertir casa.json: ' + e.message, true); }
   }
 
   /* ---------- guardado ---------- */
-  let saveTimer = null, saving = false, dirty = false, backedUp = false;
+  // save() agrupa cambios; flush() compara lo que habría que escribir con lo último leído o escrito y toca solo las
+  // notas que cambian. Antes de escribir relee: si otro programa cambió la nota, manda el disco y lo tuyo va a copias/.
+  let saveTimer = null, saving = false, dirty = false;
   const horaTxt = () => new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   function save() { dirty = true; setSync('Guardando…'); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 400); }
   async function flush() {
-    if (saving) { saveTimer = setTimeout(flush, 300); return; }
+    if (saving) { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 300); return; }
     if (!dirty || !casa) return;
-    saving = true; dirty = false;
+    saving = true; dirty = false; const c = casa, choques = [];
     try {
-      if (!(await permiso(root, false))) throw new Error('el navegador ha retirado el permiso de escritura; pulsa «Releer de la carpeta» en Ajustes');
-      if (!backedUp) await copia();
-      casa.actualizado = new Date().toISOString();
-      await escribe('casa.json', JSON.stringify(casa, null, 1));
-      lastMod = (await (await root.getFileHandle('casa.json')).getFile()).lastModified;
+      if (!(await permiso(root, false))) throw new Error('el navegador ha retirado el permiso de escritura; vuelve a abrir la app y acéptalo');
+      const nuevo = serializa(c);
+      const choque = async (ruta, t) => { choques.push(base(ruta)); await escribe(c.dir, `copias/conflicto ${sello()} ${base(ruta)}.md`, t); };
+      for (const [ruta, x] of nuevo) {
+        const b = c.disco.get(ruta); if (b && b.canon === x.t) { if (x.rec) x.rec._ruta = ruta; continue; }
+        const real = await leeTxt(c.dir, ruta);
+        if (real !== null && real !== x.t && real !== (b ? b.base : null)) { await choque(ruta, x.t); continue; }
+        const f = await escribe(c.dir, ruta, x.t); c.disco.set(ruta, { base: x.t, canon: x.t }); c.firma.set(ruta, firmaDe(f));
+        if (x.rec) { x.rec._ruta = ruta; if (c.instalaciones.includes(x.rec) && !x.rec._dir) x.rec._dir = dirOf(ruta); }
+      }
+      // lo que ya no está en el modelo: si solo cambió de nombre o carpeta se quita; si se borró, a la papelera
+      for (const [ruta, b] of [...c.disco]) if (!nuevo.has(ruta)) {
+        const real = await leeTxt(c.dir, ruta);
+        const vivo = b.dueño && [...nuevo.values()].some(x => x.rec === b.dueño && x.rec._ruta !== ruta);
+        if (real !== null) { if (vivo && real === b.base) await quitaArchivo(c.dir, ruta); else await aPapelera(c.dir, ruta); }
+        c.disco.delete(ruta); c.firma.delete(ruta);
+      }
+      for (const [ruta, x] of nuevo) { const b = c.disco.get(ruta); if (b && x.rec) b.dueño = x.rec; }
+      if (c.pend && c.pend.length) {
+        const l = c.pend.slice(); try { const f = await (await archivo(c.dir, mesLog(hoy()), true)), z = (await f.getFile()).size, w = await f.createWritable({ keepExistingData: true }); await w.write({ type: 'write', position: z, data: l.map(h => JSON.stringify(h) + '\n').join('') }); await w.close(); } catch (e) { console.warn('cambios', e); }
+        c.pend.splice(0, l.length);
+      }
       setSync(`Guardado ${horaTxt()} · ${root.name}`);
     } catch (e) {
       dirty = true; setSync('Sin guardar', true);
-      setStatus('No se pudo guardar casa.json: ' + e.message + '. Los cambios siguen en pantalla; vuelve a intentarlo.', true);
+      setStatus('No se pudo guardar: ' + e.message + '. Los cambios siguen en pantalla y se reintenta solo.', true); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 8000);
     } finally { saving = false; }
+    if (choques.length && casa === c && !ocupado) {
+      if (dirty) return void flush();
+      quita(); await abreCasa({ nombre: c.nombre, dir: c.dir });
+      setStatus(`${choques.map(n => `«${n}»`).join(', ')} había cambiado fuera de la app: se conserva lo que hay en la carpeta y tu versión queda en copias/.`, true);
+    }
   }
-  // Una copia por sesión antes de la primera escritura; se guardan las 20 más recientes.
-  async function copia() {
-    try {
-      const txt = await (await root.getFileHandle('casa.json')).getFile().then(f => f.text());
-      const st = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 13);
-      await escribe(`copias/casa-${st}.json`, txt);
-      const d = await root.getDirectoryHandle('copias');
-      const names = []; for await (const [n] of d.entries()) if (/^casa-.*\.json$/.test(n)) names.push(n);
-      names.sort(); for (const n of names.slice(0, Math.max(0, names.length - 20))) await d.removeEntry(n);
-    } catch (e) { }
-    backedUp = true;
-  }
+  // Guarda ya todo lo pendiente; falla si no se puede.
+  async function vuelca() { for (let i = 0; i < 60 && (dirty || saving); i++) { if (saving) await new Promise(r => setTimeout(r, 100)); else { const ant = dirty; clearTimeout(saveTimer); await flush(); if (ant && dirty && $('#sync').classList.contains('err')) throw new Error('hay cambios sin guardar'); } } if (dirty || saving) throw new Error('hay cambios sin guardar'); }
   window.addEventListener('beforeunload', ev => { if (dirty || saving) { flush(); ev.preventDefault(); ev.returnValue = ''; } });
-  // Si otro dispositivo ha cambiado casa.json (carpeta sincronizada), se relee al volver a la app.
+
+  // Si otro dispositivo o programa ha cambiado las notas (carpeta sincronizada, MindMap…), se releen al volver a la app.
+  let ultimoVistazo = 0;
+  const quieto = () => root && casa && !dirty && !saving && !ocupado && !placing && $('#editor').hidden && $('#lightbox').hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
   async function compruebaExterno() {
-    if (!root || !casa || dirty || saving || !$('#editor').hidden) return;
-    try { const f = await (await root.getFileHandle('casa.json')).getFile(); if (f.lastModified > lastMod + 1500) await cargaCasa(true); } catch (e) { }
+    if (!quieto() || Date.now() - ultimoVistazo < 5000) return; ultimoVistazo = Date.now(); const c = casa;
+    try {
+      const { md } = await arbol(c.dir); let cambia = md.length !== c.firma.size;
+      if (!cambia) await enLotes(md, async ([r, h]) => { const f = await h.getFile(), s = firmaDe(f); if (c.firma.get(r) === s) return; const b = c.disco.get(r); if (b && (await f.text()) === b.base) c.firma.set(r, s); else cambia = true; });
+      if (cambia && casa === c && quieto()) await abreCasa({ nombre: c.nombre, dir: c.dir }, 'La carpeta había cambiado: datos releídos.');
+    } catch (e) { }
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') compruebaExterno(); else if (dirty) flush(); });
+  window.addEventListener('focus', compruebaExterno);
 
   /* ---------- arranque ---------- */
   function bienvenida(h) {
-    $('#tabs').hidden = true;
-    $('#view').innerHTML = `<div class="hero"><h2>Infraestructura de casa</h2>
-      <p>Cuadro eléctrico, calefacción, agua, desagües, gas, red… sobre los planos de tu casa. Los datos se guardan en una carpeta tuya (por ejemplo, dentro de Google Drive), nunca en esta app.</p>
-      <div class="row-b">${h ? `<button class="btn primary" id="abrir">Abrir «${esc(h.name)}»</button><button class="btn" id="elegir">Elegir otra carpeta</button>` : `<button class="btn primary" id="elegir">📁 Elegir carpeta</button>`}</div></div>`;
+    $('#view').innerHTML = `<div class="hero"><h2>Infraestructura de casas</h2>
+      <p>Electricidad, calefacción, agua, desagües, gas, red… de cada una de tus casas, sobre sus planos. Los datos son notas Markdown en una carpeta tuya: esta app no guarda ni envía nada.</p>
+      <div class="row-b">${h ? `<button class="btn primary" id="abrir">Abrir «${esc(h.name)}»</button><button class="btn" id="elegir">Elegir otra carpeta</button>` : '<button class="btn primary" id="elegir">📁 Elegir carpeta</button>'}</div></div>`;
     $('#elegir').onclick = pickRoot;
-    if (h) $('#abrir').onclick = async () => { try { if (await permiso(h, true)) { root = h; await cargaCasa(); } else setStatus('Sin permiso no puedo leer la carpeta. Vuelve a pulsar y acepta.', true); } catch (e) { setStatus('No se pudo abrir la carpeta: ' + e.message, true); } };
+    if (h) $('#abrir').onclick = async () => { try { if (await permiso(h, true)) { root = h; await cargaRaiz(); } else setStatus('Sin permiso no puedo leer la carpeta. Vuelve a pulsar y acepta.', true); } catch (e) { setStatus('No se pudo abrir la carpeta: ' + e.message, true); } };
   }
   async function arranque() {
+    zoom = ls('hm.zoom') === '1'; $('#casas').onclick = cierraCasa;
     if (!('showDirectoryPicker' in window)) {
-      $('#view').innerHTML = `<div class="hero"><h2>Este navegador no puede abrir carpetas</h2><p>La app guarda los datos en una carpeta tuya mediante la API de acceso a archivos, que tienen Chrome y Edge (escritorio y Android). Ábrela con uno de ellos.</p></div>`;
+      $('#view').innerHTML = '<div class="hero"><h2>Este navegador no puede abrir carpetas</h2><p>La app guarda los datos en una carpeta tuya mediante la API de acceso a archivos, que tienen Chrome y Edge (escritorio y Android). Ábrela con uno de ellos.</p></div>';
       return;
     }
     const h = await recallRoot();
-    if (h) { try { if (await permiso(h, false)) { root = h; await cargaCasa(); return; } } catch (e) { } }
+    if (h) { try { if (await permiso(h, false)) { root = h; await cargaRaiz(); return; } } catch (e) { } }
     bienvenida(h);
   }
 
