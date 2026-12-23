@@ -26,8 +26,8 @@ Abre la URL en **Chrome o Edge** (escritorio o Android), pulsa **📁 Elegir car
 quieras tener tus casas (por ejemplo, una de Google Drive). Cada casa es una subcarpeta; **+ Casa o instalación** crea
 una nueva. Luego, en **Ajustes**, añade las plantas con la imagen de su plano.
 
-La app recuerda la carpeta y la última casa. Al servirse por `https`, el navegador ofrece instalarla y funciona sin
-conexión.
+La app recuerda la carpeta y la última casa. Al servirse por `https`, se puede instalar con el botón
+**⬇ Instalar** de la cabecera (o el menú ⋮ de Chrome → *Instalar aplicación*) y funciona sin conexión.
 
 ### Pestañas
 

@@ -272,7 +272,7 @@ header.top h1{flex:1 1 auto}
   <header class="top">
     <button class="btn small" id="casas" hidden>‹ Casas</button>
     <h1 id="titulo">Infraestructura de casas</h1>
-    <span class="sub"><span id="sync">Sin carpeta</span><button class="ver" id="ver" hidden></button></span>
+    <span class="sub"><span id="sync">Sin carpeta</span><button class="btn small primary" id="instalar" hidden>⬇ Instalar</button><button class="ver" id="ver" hidden></button></span>
   </header>
   <nav class="tabs" role="tablist" id="tabs" hidden></nav>
   <div id="abar" class="abar" hidden></div>
@@ -1608,6 +1608,14 @@ header.top h1{flex:1 1 auto}
     if (h) { try { if (await permiso(h, false)) { root = h; await cargaRaiz(); return; } } catch (e) { } }
     bienvenida(h);
   }
+
+  /* ---------- instalar ---------- */
+  // Chrome avisa con beforeinstallprompt solo si se puede instalar y no está ya instalada; el aviso sirve una vez.
+  let instala = null;
+  const verInstalar = e => { instala = e; $('#instalar').hidden = !e; };
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); verInstalar(e); });
+  window.addEventListener('appinstalled', () => { verInstalar(null); flash('Instalada: búscala entre tus aplicaciones.'); });
+  $('#instalar').onclick = async () => { const e = instala; if (!e) return; verInstalar(null); try { await e.prompt(); } catch (x) { setStatus('No se pudo instalar: ' + x.message, true); } };
 
   /* ---------- versión (la escribe sw.js) ---------- */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
