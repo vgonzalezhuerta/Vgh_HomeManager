@@ -1922,12 +1922,34 @@ header.top h1{flex:1 1 auto}
   $('#instalar').onclick = async () => { const e = instala; if (!e) return; verInstalar(null); try { await e.prompt(); } catch (x) { setStatus('No se pudo instalar: ' + x.message, true); } };
 
   /* ---------- versión (la escribe sw.js) ---------- */
+  // La versión nueva se descarga detrás, pero no entra hasta que se pulsa «Actualizar».
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').then(reg => {
-      const pide = () => { const c = navigator.serviceWorker.controller; if (!c) return; const ch = new MessageChannel(); ch.port1.onmessage = e => { const b = $('#ver'); b.hidden = false; b.textContent = e.data; }; c.postMessage('version', [ch.port2]); };
-      pide(); navigator.serviceWorker.addEventListener('controllerchange', pide);
-      $('#ver').onclick = () => { if ($('#ver').classList.contains('new')) location.reload(); else reg.update().then(() => { if (reg.installing || reg.waiting) { $('#ver').classList.add('new'); $('#ver').textContent = 'Nueva versión · recargar'; } else flash('Ya tienes la última versión.'); }); };
-    }).catch(() => { });
+    const b = $('#ver'), sw = navigator.serviceWorker;
+    const habla = (w, m) => new Promise(r => { if (!w) return r(null); const ch = new MessageChannel(); ch.port1.onmessage = e => r(e.data); w.postMessage(m, [ch.port2]); setTimeout(() => r(null), 3000); });
+    sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const mira = async () => {
+        if (reg.waiting && sw.controller) { b.hidden = false; b.classList.add('new'); b.textContent = 'Actualizar'; }
+        const e = await habla(sw.controller || reg.active, 'estado'), hay = !!(reg.waiting && sw.controller) || !!(e && e.activa !== e.lista);
+        if (!e && !hay) return;
+        b.hidden = false; b.classList.toggle('new', hay); b.textContent = hay ? 'Actualizar' : e.activa;
+        b.title = hay ? `Hay una versión nueva${e ? `. Ahora usas ${e.activa}` : ''}` : 'Versión de la app. Toca para buscar una nueva';
+      };
+      const sigue = w => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' || w.state === 'activated') mira(); }); };
+      sigue(reg.installing); reg.addEventListener('updatefound', () => sigue(reg.installing));
+      sw.addEventListener('controllerchange', mira); mira();
+      b.onclick = async () => {
+        if (!b.classList.contains('new')) {
+          try { await reg.update(); } catch (e) { return setStatus('No se pudo comprobar si hay versión nueva. Comprueba la conexión.', true); }
+          return flash(reg.installing || reg.waiting ? 'Descargando la versión nueva: pulsa «Actualizar» cuando aparezca.' : 'Ya tienes la última versión.');
+        }
+        await vuelca().catch(() => { });
+        if (dirty || saving || creando) return setStatus('Hay cambios sin guardar: no actualizo para no perderlos.', true);
+        const w = reg.waiting; let ya = false; const recarga = () => { if (!ya) { ya = true; location.reload(); } };
+        if (w) sw.addEventListener('controllerchange', recarga);
+        await habla(w || sw.controller, 'actualiza');
+        if (w) setTimeout(recarga, 3000); else recarga();
+      };
+    }).catch(e => setStatus('No se pudo preparar el uso sin conexión: ' + e.message, true));
   }
 
   arranque();

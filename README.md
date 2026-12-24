@@ -29,6 +29,9 @@ una nueva. Luego, en **Ajustes**, añade las plantas con la imagen de su plano.
 La app recuerda la carpeta y la última casa. Al servirse por `https`, se puede instalar con el botón
 **⬇ Instalar** de la cabecera (o el menú ⋮ de Chrome → *Instalar aplicación*) y funciona sin conexión.
 
+**La app no se actualiza sola.** Cuando hay una versión nueva, el número de la cabecera cambia a **Actualizar**, y no entra
+hasta que lo pulsas. Tocando el número se busca a mano.
+
 ### Pestañas
 
 - **Cuadro** — posiciones del cuadro, con buscador y acceso a sus puntos en cada planta.

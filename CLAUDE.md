@@ -9,7 +9,9 @@ sin build. Los datos son notas Markdown con la misma filosofía que la app herma
 
 1. **Se usa desde Chrome en Android** sobre una carpeta de Google Drive, y desde escritorio.
 2. **Todo el HTML, CSS y JS va en `index.html`**. Sin bundler, sin npm, sin frameworks, sin dependencias externas.
-3. **Debe funcionar sin conexión** (`sw.js`, red primero y caché de respaldo).
+3. **Debe funcionar sin conexión** (`sw.js`, caché primero). **La app solo se actualiza cuando el usuario pulsa
+   «Actualizar»**, por decisión suya: `sw.js` apunta la versión elegida en la caché `casa-elegida` y sirve siempre esa. No
+   volver a red primero ni llamar a `skipWaiting()` al instalar.
 4. **Los datos nunca se guardan en el repositorio** (es público) ni viajan con la app: solo se cargan de la carpeta
    elegida. `.gitignore` bloquea las carpetas de datos, `*.jpg` y `*.zip`.
 5. **La carpeta se abre con File System Access API** (`showDirectoryPicker`); el handle se recuerda en IndexedDB.
@@ -55,7 +57,8 @@ actualizarlo en el mismo commit. **Lo que la app no entiende se conserva** (`_fm
 
 ## Al terminar cualquier cambio
 
-1. Sube `VERSION` en `sw.js` (`casa-vN` → `vN+1`): es lo que enseña la insignia de la cabecera.
+1. Sube `VERSION` en `sw.js` (`casa-vN` → `vN+1`): es lo que enseña la insignia de la cabecera y lo
+   que hace que la app ofrezca «Actualizar». Sin subirlo, el cambio no llega nunca.
 2. Comprueba que el JS sigue siendo válido y que una carpeta existente se sigue abriendo: abrir y mirar no debe escribir
    nada, y `construye` ∘ `serializa` no debe perder datos.
 3. Escapa con `esc()` todo texto que entre en plantillas. Errores visibles con `setStatus(msg, true)`.
