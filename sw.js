@@ -1,5 +1,5 @@
 // Sube VERSION en cada cambio de la app: es el número que enseña la insignia de la cabecera.
-const VERSION = 'casa-v8';
+const VERSION = 'casa-v9';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icono-fuente.svg', 'icono-192.png', 'icono-512.png', 'icono-maskable-512.png', 'icono-apple.png'];
 
 // La app solo cambia de versión cuando el usuario pulsa «Actualizar». No basta con no llamar a skipWaiting(): el navegador

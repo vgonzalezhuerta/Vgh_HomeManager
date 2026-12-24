@@ -1937,6 +1937,7 @@ header.top h1{flex:1 1 auto}
       const sigue = w => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' || w.state === 'activated') mira(); }); };
       sigue(reg.installing); reg.addEventListener('updatefound', () => sigue(reg.installing));
       sw.addEventListener('controllerchange', mira); mira();
+      let ult = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ult > 60000) { ult = Date.now(); reg.update().catch(() => { }); } }); // la busca; instalarla es cosa del usuario
       b.onclick = async () => {
         if (!b.classList.contains('new')) {
           try { await reg.update(); } catch (e) { return setStatus('No se pudo comprobar si hay versión nueva. Comprueba la conexión.', true); }
